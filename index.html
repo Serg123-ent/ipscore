@@ -122,14 +122,12 @@ async function J2(u,n,d){let r;
  catch(e){let m='таймаут';if(!(e&&e.name==='TimeoutError')){try{await fetch(u.replace(/([?&])key=[^&]*&?/,'$1'),{mode:'no-cors',signal:AbortSignal.timeout(4000)});m='сервер доступен, но браузер не может прочитать ответ (CORS)'}catch(_){m='соединение заблокировано (сеть, VPN, блокировщик рекламы)'}}d[n]=m;return null}
  if(!r.ok){d[n]='HTTP '+r.status+(r.status===429?' (лимит запросов)':'');return null}
  try{return await r.json()}catch(_){d[n]='ответ не JSON (возможно, страница проверки)';return null}}
-const PC_PROXY=''; // адрес Cloudflare Worker (см. worker.js); пусто = прямые запросы с ключами
-const _k=['D0gGDF9RSQUOCVhAU1hfWEcBUVxfEVZYCV1IAQ5eXEJQXwlcR1tdUlBAAFleXBZVUVhfRFQMUgpIVAtfXERXWA==','CkQAXFhfFlVZX1lABwlaDRJSWg9ZEwZYDQgWUVxYWEYAUF9bEVJaWgtCBgpSChVWUVheQloNWQ1FUl9aW0RSDQ=='],_s='ipchk';
-const PK=()=>_k.map(x=>{const t=atob(x);let o='';for(let i=0;i<t.length;i++)o+=String.fromCharCode(t.charCodeAt(i)^_s.charCodeAt(i%_s.length));return o});
+const PC_PROXY=''; // вариант 2: адрес Cloudflare Worker (см. worker.js); пусто = прямые запросы
+const PC_KEY='public-18645u-18427k-t097q3'; // публичный ключ proxycheck.io: работает только с разрешённых Origin
 async function pcheck(ip,q,d){
  if(PC_PROXY){const n='proxycheck.io (воркер)',r=await J2(PC_PROXY+(PC_PROXY.includes('?')?'&':'?')+'ip='+q,n,d);if(r&&r[ip])return r;if(r)d[n]=String(r.message||r.status).slice(0,70);return null}
- const ks=PK();if(Math.random()<.5)ks.reverse();
- for(let i=0;i<ks.length;i++){const n='proxycheck.io (ключ '+(i+1)+')',r=await J2('https://proxycheck.io/v2/'+q+'?key='+encodeURIComponent(ks[i])+'&vpn=1&asn=1&risk=1',n,d);
-  if(r&&r[ip])return r;if(r)d[n]=String(r.message||r.status).slice(0,70)}
+ const n='proxycheck.io (публичный ключ)',r=await J2('https://proxycheck.io/v2/'+q+'?key='+PC_KEY+'&vpn=1&asn=1&risk=1',n,d);
+ if(r&&r[ip])return r;if(r)d[n]=String(r.message||r.status).slice(0,70);
  const r2=await J2('https://proxycheck.io/v2/'+q,'proxycheck.io (без ключа)',d);return r2&&r2[ip]?r2:null}
 async function geo(ip){
  try{const c=JSON.parse(localStorage.getItem(GK)||'null');if(c&&c.ip===ip&&Date.now()-c.t<216e5&&c.g)return c.g}catch(_){}
