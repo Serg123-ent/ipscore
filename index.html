@@ -1,703 +1,290 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0">
-    <title>Летняя стоянка на 120-х мужчин v5</title>
-    <style>
-        /* Настройка для печати в PDF */
-        @page {
-            size: A4 portrait;
-            margin: 12mm 15mm 14mm 15mm;
-        }
-
-        * {
-            box-sizing: border-box;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            font-size: 15.5px; /* Крупный читаемый шрифт для смартфона */
-            line-height: 1.5;
-            color: #0f172a;
-            margin: 0;
-            padding: 16px 12px 40px 12px;
-            background-color: #e2e8f0;
-        }
-
-        /* Узкий центральный контейнер (-30% от стандартной широкой полосы, идеально для горизонтального смартфона ~720px) */
-        .page-container {
-            max-width: 720px;
-            margin: 0 auto;
-            background-color: #ffffff;
-            padding: 22px 24px;
-            border-radius: 10px;
-            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.10);
-        }
-
-        /* Шапка документа */
-        .doc-header {
-            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 70%, #0284c7 100%);
-            color: #ffffff;
-            padding: 20px 22px;
-            border-radius: 8px;
-            margin-bottom: 18px;
-            border-left: 6px solid #38bdf8;
-        }
-
-        .doc-header .doc-meta {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            gap: 8px;
-            font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.6px;
-            color: #bae6fd;
-            margin-bottom: 8px;
-            font-weight: 700;
-        }
-
-        .doc-header h1 {
-            font-size: 20px;
-            margin: 0 0 8px 0;
-            font-weight: 800;
-            line-height: 1.28;
-            color: #ffffff;
-        }
-
-        .doc-header .doc-subtitle {
-            font-size: 14px;
-            color: #e0f2fe;
-            margin: 0;
-            line-height: 1.4;
-        }
-
-        /* Карточки ключевых показателей (2х2 для горизонтального экрана смартфона) */
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 12px;
-            margin-bottom: 20px;
-        }
-
-        .kpi-card {
-            background: #f8fafc;
-            border: 1px solid #cbd5e1;
-            border-left: 5px solid #0284c7;
-            border-radius: 6px;
-            padding: 12px 14px;
-        }
-
-        .kpi-card.tank { border-left-color: #7c3aed; }
-        .kpi-card.sewage { border-left-color: #d97706; }
-        .kpi-card.pump { border-left-color: #059669; }
-
-        .kpi-title {
-            font-size: 12px;
-            text-transform: uppercase;
-            color: #475569;
-            font-weight: 700;
-            margin-bottom: 4px;
-        }
-
-        .kpi-value {
-            font-size: 22px;
-            font-weight: 800;
-            color: #0f172a;
-            margin-bottom: 4px;
-        }
-
-        .kpi-sub {
-            font-size: 13px;
-            color: #334155;
-            line-height: 1.35;
-        }
-
-        /* Заголовки разделов */
-        h2 {
-            font-size: 17px;
-            font-weight: 800;
-            color: #0f172a;
-            background-color: #f1f5f9;
-            border-left: 5px solid #1e3a8a;
-            padding: 9px 12px;
-            margin: 24px 0 12px 0;
-            border-radius: 0 6px 6px 0;
-            text-transform: uppercase;
-            letter-spacing: 0.3px;
-        }
-
-        h3 {
-            font-size: 15.5px;
-            font-weight: 700;
-            color: #1e3a8a;
-            margin: 14px 0 8px 0;
-        }
-
-        p {
-            margin: 0 0 10px 0;
-        }
-
-        ul, ol {
-            margin: 0 0 12px 0;
-            padding-left: 22px;
-        }
-
-        li {
-            margin-bottom: 6px;
-        }
-
-        /* Обёртка таблиц для удобного чтения на смартфоне */
-        .table-wrap {
-            width: 100%;
-            overflow-x: auto;
-            margin-bottom: 14px;
-            border-radius: 6px;
-            border: 1px solid #cbd5e1;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 14px;
-            min-width: 580px;
-        }
-
-        th {
-            background-color: #1e293b;
-            color: #ffffff;
-            font-weight: 700;
-            text-align: left;
-            padding: 9px 10px;
-            border: 1px solid #334155;
-            font-size: 13px;
-            line-height: 1.3;
-        }
-
-        td {
-            padding: 8px 10px;
-            border: 1px solid #cbd5e1;
-            vertical-align: top;
-            line-height: 1.38;
-        }
-
-        tbody tr:nth-child(even) { background-color: #f8fafc; }
-
-        .row-total {
-            background-color: #e0f2fe !important;
-            font-weight: 800;
-            color: #0c4a6e;
-        }
-
-        .row-subtotal {
-            background-color: #f1f5f9 !important;
-            font-weight: 700;
-            color: #1e293b;
-        }
-
-        .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-        .center { text-align: center; }
-
-        /* Бейджи статусов */
-        .badge {
-            display: inline-block;
-            padding: 2px 7px;
-            font-size: 11.5px;
-            font-weight: 700;
-            border-radius: 4px;
-            text-transform: uppercase;
-            white-space: nowrap;
-        }
-
-        .badge-norm { background-color: #dcfce7; color: #166534; border: 1px solid #86efac; }
-        .badge-calc { background-color: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
-        .badge-assump { background-color: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
-        .badge-rec { background-color: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
-        .badge-crit { background-color: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
-
-        /* Специальная секция после каждого раздела: Формулы, Комментарии и Нормативы */
-        .calc-norm-section {
-            background-color: #f8fafc;
-            border: 1px solid #94a3b8;
-            border-left: 5px solid #0284c7;
-            border-radius: 6px;
-            padding: 14px 16px;
-            margin: 12px 0 22px 0;
-        }
-
-        .calc-norm-title {
-            font-size: 14px;
-            font-weight: 800;
-            text-transform: uppercase;
-            color: #0369a1;
-            margin-bottom: 8px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .formula-line {
-            background-color: #ffffff;
-            border: 1px dashed #cbd5e1;
-            padding: 8px 12px;
-            border-radius: 4px;
-            font-family: 'Cambria Math', 'Times New Roman', serif;
-            font-size: 16px;
-            font-weight: 700;
-            color: #0f172a;
-            margin: 6px 0 8px 0;
-            overflow-x: auto;
-        }
-
-        .norm-ref {
-            font-size: 13.5px;
-            color: #334155;
-            background-color: #eff6ff;
-            border-left: 3px solid #3b82f6;
-            padding: 6px 10px;
-            margin-top: 8px;
-            border-radius: 0 4px 4px 0;
-        }
-
-        .footer-sign {
-            margin-top: 24px;
-            border-top: 2px solid #1e293b;
-            padding-top: 10px;
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            gap: 8px;
-            font-size: 13px;
-            color: #475569;
-        }
-
-        @media print {
-            body { background: #ffffff; padding: 0; font-size: 10.5pt; }
-            .page-container { max-width: 100%; box-shadow: none; padding: 0; }
-            .calc-norm-section { page-break-inside: avoid; }
-            tr { page-break-inside: avoid; }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Проверка IP для Claude, Gemini и Antigravity</title>
+<style>
+:root{--bg:#fafafa;--cd:#fff;--fg:#111;--mu:#6b6b6b;--bd:#e4e4e7;--ac:#4f46e5;--ok:#15803d;--okb:#dcfce7;--wn:#b45309;--wnb:#fef3c7;--bad:#b91c1c;--badb:#fee2e2;--nb:#f1f1f3}
+:root[data-t=dark]{--bg:#09090b;--cd:#111113;--fg:#ededed;--mu:#9a9aa2;--bd:#27272a;--ac:#818cf8;--ok:#4ade80;--okb:#052e16;--wn:#fbbf24;--wnb:#2d1f03;--bad:#f87171;--badb:#2c0b0b;--nb:#1c1c1f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:1040px;margin:0 auto;padding:0 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:20px 0}
+h1{font-size:20px;margin:0;font-weight:650;letter-spacing:-.01em}
+h2{font-size:15px;margin:0 0 12px;font-weight:650}
+.bar{display:flex;gap:8px;flex-wrap:wrap}
+button,select{font:inherit;color:var(--fg);background:var(--cd);border:1px solid var(--bd);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--ac)}button:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff}button:disabled{opacity:.5;cursor:wait}
+button.on{border-color:var(--ac);color:var(--ac)}
+.g{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));margin-bottom:14px}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:16px;min-width:0}
+.c.full{grid-column:1/-1}
+.ip{font:600 17px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-all}
+.mu{color:var(--mu);font-size:13px}
+.ban{background:var(--wnb);color:var(--wn);border:1px solid var(--wn);border-radius:10px;padding:10px 14px;margin-bottom:14px}
+.b{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.b.ok{background:var(--okb);color:var(--ok)}.b.wn{background:var(--wnb);color:var(--wn)}.b.bad{background:var(--badb);color:var(--bad)}.b.n{background:var(--nb);color:var(--mu)}
+table{width:100%;border-collapse:collapse}td{padding:7px 0;border-bottom:1px solid var(--bd);vertical-align:top;word-break:break-word}
+tr:last-child td{border:0}td:first-child{color:var(--mu);width:42%;padding-right:10px}
+.sc{display:flex;align-items:baseline;gap:10px}.sc b{font-size:44px;line-height:1;letter-spacing:-.03em}
+.tr{position:relative;height:12px;border-radius:99px;background:linear-gradient(90deg,#dc2626,#f59e0b 50%,#16a34a);margin:12px 0 4px}
+.tr i{position:absolute;top:-4px;width:6px;height:20px;border-radius:3px;background:var(--fg);border:2px solid var(--bg);transform:translateX(-50%);transition:left .6s}
+.sp{display:flex;justify-content:space-between;font-size:12px;color:var(--mu)}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--bd)}.row:last-child{border:0}
+.kb{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.kb button{text-align:left;padding:12px;height:100%}
+dialog{max-width:620px;width:calc(100% - 28px);background:var(--cd);color:var(--fg);border:1px solid var(--bd);border-radius:14px;padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.5)}dialog li,dialog p{margin:0 0 8px}dialog ul{padding-left:20px;margin:0 0 10px}
+.red{color:var(--bad);font-weight:600}pre{white-space:pre-wrap;word-break:break-word;background:var(--nb);border:1px solid var(--bd);border-radius:8px;padding:12px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:55vh;overflow:auto;margin:0}
+@media(max-width:520px){td:first-child{width:38%}.sc b{font-size:38px}}
+</style>
 </head>
 <body>
+<div class="w">
+<header>
+ <h1>Проверка IP: Claude · Gemini · Antigravity</h1>
+ <div class="bar">
+  <select id="th" aria-label="Тема"><option value="system">Системная</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select>
+  <button id="hd">Скрыть IP</button>
+  <button id="rf" class="p">Обновить</button>
+ </div>
+</header>
+<div id="v6" class="ban" hidden>⚠️ Обнаружена среда IPv6. Не рекомендуется использовать IPv6 для доступа к Claude и Claude Code. Некоторые проверки могут быть неполными</div>
 
-<div class="page-container">
-
-    <!-- ШАПКА ОТЧЁТА -->
-    <div class="doc-header">
-        <div class="doc-meta">
-            <span>Шифр: ПГ-120М/МО-ЛЕТО-ВК-v5</span>
-            <span>Версия: v5 (Актуализация норм РФ 2026 г.)</span>
-        </div>
-        <h1>ИНЖЕНЕРНЫЙ РАСЧЁТ ВОДОСНАБЖЕНИЯ, ВОДООТВЕДЕНИЯ И МОЩНОСТИ НАСОСНОЙ СТАНЦИИ</h1>
-        <p class="doc-subtitle">Летняя стоянка на 120 мужчин (&gt; 14 суток, Московская область). Ежедневный групповой душ (12×7 м), полевая кухня на 13 блюд/сут (многоразовая посуда), умывальник (12×7 м), единый накопитель воды на 48 ч и насосная станция (12×7 м). Без туалетов.</p>
-    </div>
-
-    <!-- КАРТОЧКИ ОСНОВНЫХ ПОКАЗАТЕЛЕЙ (KPI) -->
-    <div class="kpi-grid">
-        <div class="kpi-card">
-            <div class="kpi-title">1. Потребность в воде (48 ч)</div>
-            <div class="kpi-value">19,92 м³</div>
-            <div class="kpi-sub">Суточный расход: <strong>9,96 м³/сут</strong> (83,0 л/чел.)<br>Полезный запас (+20%): <strong>23,90 м³</strong></div>
-        </div>
-        <div class="kpi-card tank">
-            <div class="kpi-title">2. Единый накопитель ХВС</div>
-            <div class="kpi-value">30,0 м³</div>
-            <div class="kpi-sub">Один монолитный резервуар (η = 0,81)<br>Заправка раз в 48 ч: <strong>5 рейсов АЦПТ-5,0</strong></div>
-        </div>
-        <div class="kpi-card sewage">
-            <div class="kpi-title">3. Объём стоков ЖБО (48 ч)</div>
-            <div class="kpi-value">18,29 м³</div>
-            <div class="kpi-sub">С запасом K=1,10: <strong>20,12 м³</strong><br>Ёмкость ЖБО: <strong>25,0 м³</strong> (2 рейса КАМАЗ)</div>
-        </div>
-        <div class="kpi-card pump">
-            <div class="kpi-title">4. Насосная станция (12×7 м)</div>
-            <div class="kpi-value">10,0 м³/ч / 32 м</div>
-            <div class="kpi-sub">Пиковый секундный расход: <strong>2,78 л/с</strong><br>Электродвигатель: <strong>2,2 кВт</strong> (1 раб. + 1 рез.)</div>
-        </div>
-    </div>
-
-    <!-- РАЗДЕЛ 1: УСЛОВИЯ И ОГРАНИЧЕНИЯ -->
-    <h2>Раздел 1. Условия и ограничения инженерного расчёта (v5)</h2>
-    <ul>
-        <li><strong>Контингент и режим:</strong> 120 человек (100% мужчины), летний сезон, Московская область, стоянка более 14 суток. Все 120 человек находятся на территории и ежедневно пользуются всеми инженерными объектами.</li>
-        <li><strong>Качество и хранение воды:</strong> Вся вода в системе — питьевого качества. Запас обновляется привозным автотранспортом <strong>1 раз в 48 часов</strong> и хранится в <strong>одном едином накопителе</strong> в павильоне насосной станции (12×7 м).</li>
-        <li><strong>Замена бани на ежедневный групповой душ (12×7 м):</strong> Помывка 100% личного состава (120 чел.) осуществляется <strong>каждый день</strong>. Павильон 84 м² вмещает 12 душевых сеток (пропускная способность 48 чел./ч, время работы душа — 2,5 ч/сут).</li>
-        <li><strong>Полевая кухня (13 блюд/день, многоразовая посуда):</strong> Трёхразовое питание (120 чел. × 13 блюд = 1560 условных блюд/сут). Мытьё и ошпаривание многоразовой столовой посуды и котлов КП-130 производится в 3-секционных моечных ваннах.</li>
-        <li><strong>Полевой умывальник (12×7 м):</strong> Павильон 84 м² на 24 водоразборных крана. Так как люди ежедневно моются в душе, на умывальнике выполняются только утренний/вечерний туалет, бритьё и 3-кратное мытьё рук перед едой.</li>
-        <li><strong>Граничное ограничение по туалетам:</strong> Модульные туалеты в расчёт водоснабжения и стоков не входят (автономный цикл). Фекальные («чёрные») стоки отсутствуют.</li>
-        <li><strong>Экологическое ограничение:</strong> Сброс мыльных (серых) и кухонных стоков на рельеф местности или в дренажные канавы Московской области категорически запрещён. Стоки на 100% отводятся в герметичный накопитель ЖБО.</li>
-    </ul>
-
-    <div class="calc-norm-section">
-        <div class="calc-norm-title">📐 Расчётное обоснование, формулы и нормативные ссылки к Разделу 1</div>
-        <p>Расчётная вместимость оборудования на площадках <strong>12 × 7 м (S = 84 м²)</strong> определяется по удельным строительным площадям мобильных зданий и полевых пунктов:</p>
-        <div class="formula-line">
-            N<sub>душ</sub> = S<sub>пом</sub> / f<sub>сетки</sub> = 40 м² / 3,3 м² = 12 душевых сеток; &nbsp;&nbsp; T<sub>мытья</sub> = 120 чел. / (12 сеток × 4 смены/ч) = 2,5 часа/сут
-        </div>
-        <div class="norm-ref">
-            <strong>Нормативные ссылки:</strong><br>
-            • <strong>ФЗ № 52-ФЗ «О санитарно-эпидемиологическом благополучии населения» (ст. 19):</strong> обязательность использования воды питьевого качества для питья, кулинарии, мытья посуды и гигиенического душа.<br>
-            • <strong>ФЗ № 7-ФЗ «Об охране окружающей среды» (ст. 51) и Водный кодекс РФ (ст. 44, 60):</strong> прямой запрет сброса неочищенных сточных вод (включая серые мыльные воды) на рельеф и в водоёмы.<br>
-            • <strong>СП 44.13330.2011 «Административные и бытовые здания» (п. 5.14–5.18):</strong> габариты душевых кабин, проходов в групповых душевых и шаг установки кранов умывальников (0,8–0,9 м).
-        </div>
-    </div>
-
-    <!-- РАЗДЕЛ 2: ВОДОПОТРЕБЛЕНИЕ -->
-    <h2>Раздел 2. Расчёт водопотребления городка за 48 часов (Ежедневный душ)</h2>
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th style="width: 28%;">Направление расхода питьевой воды</th>
-                    <th style="width: 16%;" class="center">Удельная норма (q)</th>
-                    <th style="width: 22%;">Потребители (120 М) и операции в сутки</th>
-                    <th style="width: 11%;" class="num">За сутки, м³</th>
-                    <th style="width: 11%;" class="num">За 48 ч, м³</th>
-                    <th style="width: 12%;" class="center">Статус</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><strong>1. Питьевой режим (лето, МО)</strong></td>
-                    <td class="center">3,5 л/(чел.·сут)</td>
-                    <td>120 чел. × 1 сут (питьевая вода, чай)</td>
-                    <td class="num">0,420</td>
-                    <td class="num">0,840</td>
-                    <td class="center"><span class="badge badge-assump">Допущение</span></td>
-                </tr>
-                <tr>
-                    <td><strong>2а. Кухня: вода в составе блюд и напитков</strong></td>
-                    <td class="center">0,35 л / блюдо</td>
-                    <td>1560 блюд/сут (120 чел. × 13 блюд)</td>
-                    <td class="num">0,546</td>
-                    <td class="num">1,092</td>
-                    <td class="center"><span class="badge badge-calc">Расчётное</span></td>
-                </tr>
-                <tr>
-                    <td><strong>2б. Кухня: мытьё сырья и кулинария</strong></td>
-                    <td class="center">0,40 л / блюдо</td>
-                    <td>1560 блюд/сут (овощи, крупы, мясо)</td>
-                    <td class="num">0,624</td>
-                    <td class="num">1,248</td>
-                    <td class="center"><span class="badge badge-norm">СП 30.13330</span></td>
-                </tr>
-                <tr>
-                    <td><strong>3а. Кухня: мойка многоразовой посуды</strong></td>
-                    <td class="center">1,50 л / блюдо</td>
-                    <td>1560 комплектов/сут в 3-секц. ваннах</td>
-                    <td class="num">2,340</td>
-                    <td class="num">4,680</td>
-                    <td class="center"><span class="badge badge-norm">СанПиН 3590</span></td>
-                </tr>
-                <tr>
-                    <td><strong>3б. Кухня: мойка варочных котлов КП-130</strong></td>
-                    <td class="center">180,0 л / цикл</td>
-                    <td>1 кухня (4 котла) × 3 мойки/сут</td>
-                    <td class="num">0,540</td>
-                    <td class="num">1,080</td>
-                    <td class="center"><span class="badge badge-assump">Регламент</span></td>
-                </tr>
-                <tr>
-                    <td><strong>4. Полевой умывальник (12×7 м, 24 крана)</strong></td>
-                    <td class="center">7,0 л/(чел.·сут)</td>
-                    <td>Утро/вечер/бритьё 2×2,0 л + руки перед едой 3×1,0 л</td>
-                    <td class="num">0,840</td>
-                    <td class="num">1,680</td>
-                    <td class="center"><span class="badge badge-calc">Расчётное</span></td>
-                </tr>
-                <tr>
-                    <td><strong>5а. Групповой душ (12×7 м, 12 сеток, ежедневно)</strong></td>
-                    <td class="center">35,0 л / помывку</td>
-                    <td>120 чел. × 1 раз/сут (240 помывок за 48 ч)</td>
-                    <td class="num">4,200</td>
-                    <td class="num">8,400</td>
-                    <td class="center"><span class="badge badge-calc">Расчётное</span></td>
-                </tr>
-                <tr>
-                    <td><strong>5б. Ежедневная уборка и дезинфекция душа</strong></td>
-                    <td class="center">200,0 л / сут</td>
-                    <td>Мойка зала 40 м² и трапов после 120 чел.</td>
-                    <td class="num">0,200</td>
-                    <td class="num">0,400</td>
-                    <td class="center"><span class="badge badge-norm">СП 2.1.3678</span></td>
-                </tr>
-                <tr>
-                    <td><strong>6. Санобработка кухни и промывка ХВС</strong></td>
-                    <td class="center">250,0 л / сут</td>
-                    <td>Уборка кухни (150 л) + фильтры станции (100 л)</td>
-                    <td class="num">0,250</td>
-                    <td class="num">0,500</td>
-                    <td class="center"><span class="badge badge-calc">Расчётное</span></td>
-                </tr>
-                <tr class="row-total">
-                    <td><strong>ИТОГО ВОДОПОТРЕБЛЕНИЕ ГОРОДКА</strong></td>
-                    <td class="center"><strong>83,00 л/(чел.·сут)</strong></td>
-                    <td><strong>120 мужчин × 2 суток = 240 чел.-сут</strong></td>
-                    <td class="num"><strong>9,960</strong></td>
-                    <td class="num"><strong>19,920</strong></td>
-                    <td class="center"><strong>База на 48 ч</strong></td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-
-    <div class="calc-norm-section">
-        <div class="calc-norm-title">📐 Расчётное обоснование, формулы и нормативные ссылки к Разделу 2</div>
-        <p><strong>1. Базовая формула расчёта расхода по каждому направлению:</strong></p>
-        <div class="formula-line">
-            Q<sub>i</sub> = q<sub>i</sub> × N<sub>i</sub> × n<sub>i</sub> × 10<sup>−3</sup>, м³ &nbsp;&nbsp;&rArr;&nbsp;&nbsp; Q<sub>48</sub> = &Sigma; Q<sub>i (сут)</sub> × 2 = 9,960 × 2 = 19,920 м³
-        </div>
-        <p><strong>2. Расчёт группового душа и теплового баланса ГВС/ХВС:</strong> При расходе экономичной душевой лейки <i>q</i><sub>сет</sub> = 7,0 л/мин и чистом времени подачи струи на 1 человека <i>t</i> = 5 мин (в рамках 15-минутной смены с намыливанием) удельный расход составляет <i>q</i><sub>душ</sub> = 35,0 л/чел. Доля горячей воды (<i>T</i><sub>г</sub> = 65 °C) при смешении с холодной водой (<i>T</i><sub>х</sub> = 15 °C) до температуры душевой смеси (<i>T</i><sub>см</sub> = 40 °C):</p>
-        <div class="formula-line">
-            &alpha;<sub>ГВС</sub> = (T<sub>см</sub> − T<sub>х</sub>) / (T<sub>г</sub> − T<sub>х</sub>) = (40 − 15) / (65 − 15) = 0,50 (50% ГВС и 50% ХВС) &nbsp;&rArr;&nbsp; Q<sub>ГВС.душ</sub> = 2,10 м³/сут
-        </div>
-        <div class="norm-ref">
-            <strong>Нормативные ссылки:</strong><br>
-            • <strong>СП 30.13330.2020 «Внутренний водопровод и канализация зданий» (с Изм. 1–4), Приложение А (Табл. А.1, А.2, п. 14):</strong> нормы расхода воды на душевые сетки в групповых установках и предприятия общественного питания (приготовление пищи и мойка посуды).<br>
-            • <strong>СанПиН 2.3/2.4.3590-20 «Санитарно-эпидемиологические требования к организации общественного питания населения» (п. 3.10–3.14):</strong> обязательность 3-секционных моечных ванн для многоразовой столовой посуды с температурой ополаскивания не ниже +65 °C.<br>
-            • <strong>СанПиН 1.2.3685-21 (Раздел III):</strong> гигиенические нормативы качества питьевой и горячей воды.
-        </div>
-    </div>
-
-    <!-- РАЗДЕЛ 3: ВОДООТВЕДЕНИЕ И ВОДНЫЙ БАЛАНС -->
-    <h2>Раздел 3. Расчёт объёма стоков и Сводный водный баланс (48 часов)</h2>
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th style="width: 30%;">Источник образования стоков</th>
-                    <th style="width: 14%;" class="num">Подача воды (48 ч), м³</th>
-                    <th style="width: 14%;" class="center">Коэффициент возврата (K<sub>в</sub>)</th>
-                    <th style="width: 13%;" class="num">Стоки/сут, м³</th>
-                    <th style="width: 13%;" class="num">Стоки/48 ч, м³</th>
-                    <th style="width: 16%;">Категория стока</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><strong>1. Питьевой режим (лето)</strong></td>
-                    <td class="num">0,840</td>
-                    <td class="center">0% (0,00)</td>
-                    <td class="num">0,000</td>
-                    <td class="num">0,000</td>
-                    <td>Поглощается людьми</td>
-                </tr>
-                <tr>
-                    <td><strong>2а. Кухня: вода в составе блюд</strong></td>
-                    <td class="num">1,092</td>
-                    <td class="center">10% (0,10)</td>
-                    <td class="num">0,055</td>
-                    <td class="num">0,109</td>
-                    <td>Кухонный (слив остатков)</td>
-                </tr>
-                <tr>
-                    <td><strong>2б. Кухня: мытьё продуктов</strong></td>
-                    <td class="num">1,248</td>
-                    <td class="center">95% (0,95)</td>
-                    <td class="num">0,593</td>
-                    <td class="num">1,186</td>
-                    <td>Кухонный с взвесями</td>
-                </tr>
-                <tr>
-                    <td><strong>3а, 3б. Кухня: мойка посуды и котлов</strong></td>
-                    <td class="num">5,760</td>
-                    <td class="center">98% (0,98)</td>
-                    <td class="num">2,822</td>
-                    <td class="num">5,645</td>
-                    <td><strong>Жиросодержащий сток</strong></td>
-                </tr>
-                <tr>
-                    <td><strong>4. Полевой умывальник (24 крана)</strong></td>
-                    <td class="num">1,680</td>
-                    <td class="center">96% (0,96)</td>
-                    <td class="num">0,806</td>
-                    <td class="num">1,613</td>
-                    <td>Серый мыльный сток</td>
-                </tr>
-                <tr>
-                    <td><strong>5а, 5б. Групповой душ и уборка (12 сеток)</strong></td>
-                    <td class="num">8,800</td>
-                    <td class="center">96,5% (ср.)</td>
-                    <td class="num">4,246</td>
-                    <td class="num">8,492</td>
-                    <td>Серый душевой сток</td>
-                </tr>
-                <tr>
-                    <td><strong>6. Санобработка кухни и промывка ХВС</strong></td>
-                    <td class="num">0,500</td>
-                    <td class="center">90% (0,90)</td>
-                    <td class="num">0,225</td>
-                    <td class="num">0,450</td>
-                    <td>Хозяйственный сток</td>
-                </tr>
-                <tr class="row-subtotal">
-                    <td><strong>ТЕОРЕТИЧЕСКИЙ ОБЪЁМ СТОКОВ (W<sub>ст.теор</sub>)*</strong></td>
-                    <td class="num"><strong>19,920</strong></td>
-                    <td class="center"><strong>91,8% от ХВС</strong></td>
-                    <td class="num"><strong>9,147*</strong></td>
-                    <td class="num"><strong>18,295*</strong></td>
-                    <td>*С учётом влаги сырья</td>
-                </tr>
-                <tr class="row-total">
-                    <td><strong>РАСЧЁТНЫЙ ОБЪЁМ СТОКОВ С K=1,10 (W<sub>ст.расч</sub>)</strong></td>
-                    <td class="num">—</td>
-                    <td class="center"><strong>Запас +10%</strong></td>
-                    <td class="num"><strong>10,062</strong></td>
-                    <td class="num"><strong>20,124</strong></td>
-                    <td><strong>Принято: 20,12 м³ / 48 ч</strong></td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-
-    <div class="calc-norm-section">
-        <div class="calc-norm-title">📐 Расчётное обоснование, формулы и нормативные ссылки к Разделу 3</div>
-        <p><strong>1. Уравнение водного баланса и расчётного объёма стоков:</strong></p>
-        <div class="formula-line">
-            W<sub>ст.теор</sub> = &Sigma; (Q<sub>i</sub> × K<sub>в,i</sub>) + W<sub>сырья</sub> = 17,495 + 0,800 = 18,295 м³; &nbsp;&nbsp; W<sub>ст.расч</sub> = W<sub>ст.теор</sub> × K<sub>непр</sub> = 18,295 × 1,10 = 20,12 м³
-        </div>
-        <p><strong>2. Комментарий по расхождению подачи воды (19,92 м³) и стоков (18,29 м³):</strong> Безвозвратные потери составляют <strong>1,63 м³ за 48 ч (8,2%)</strong> и складываются из воды, выпитой людьми (0,84 м³), воды, вошедшей в состав пищи и выкипевшей из котлов КП-130 (0,98 м³), а также парообразования в душевой и испарения с полов (0,61 м³) за вычетом свободной влаги, выделившейся при кулинарной обработке продуктов и промывке фильтров (+0,80 м³).</p>
-        <div class="norm-ref">
-            <strong>Нормативные ссылки:</strong><br>
-            • <strong>СП 30.13330.2020 (п. 19.3, п. 21.3.2):</strong> при мойке многоразовой посуды на 1560 блюд/сут образуется 5,65 м³ жирных стоков за 48 ч (39,5 м³ за 14 суток). Для защиты наружной трубы ∅ 110 мм от жировой закупорки обязательна установка <strong>подмоечного цехового жироуловителя производительностью 1,0–1,5 л/с (объём 80–100 л)</strong>.<br>
-            • <strong>СанПиН 2.1.3684-21 (п. 22, 23, Раздел VI.1) и Постановление Правительства РФ № 644:</strong> сбор стоков в водонепроницаемые ёмкости и вывоз ассенизационным транспортом по договору на сливную станцию водоканала (код ФККО 7 32 100 01 30 4).
-        </div>
-    </div>
-
-    <!-- РАЗДЕЛ 4: ЕМКОСТНОЙ ПАРК -->
-    <h2>Раздел 4. Подбор единого накопителя чистой воды и ёмкости стоков (48 ч)</h2>
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th style="width: 38%;">Параметр резервуарного парка и логистики</th>
-                    <th style="width: 28%;" class="center">Единый накопитель ХВС<br><small>(в павильоне 12×7 м)</small></th>
-                    <th style="width: 34%;" class="center">Накопительная ёмкость стоков ЖБО<br><small>(наружная/обвалованная)</small></th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><strong>Расчётный двухсуточный поток (48 часов)</strong></td>
-                    <td class="center">Q<sub>48</sub> = <strong>19,92 м³</strong></td>
-                    <td class="center">W<sub>ст.теор</sub> = <strong>18,29 м³</strong></td>
-                </tr>
-                <tr>
-                    <td><strong>Учёт резерва (+20% ХВС) / запаса (+10% ЖБО)</strong></td>
-                    <td class="center">W<sub>пол</sub> = 19,92 × 1,20 = <strong>23,90 м³</strong></td>
-                    <td class="center">W<sub>ст.расч</sub> = 18,29 × 1,10 = <strong>20,12 м³</strong></td>
-                </tr>
-                <tr>
-                    <td><strong>Коэффициент полезного использования объёма (&eta;)</strong></td>
-                    <td class="center"><strong>&eta; = 0,81</strong> (12% донный остаток + 7% верх)</td>
-                    <td class="center"><strong>&eta; = 0,80–0,85</strong> (до лотка трубы ∅ 110 мм)</td>
-                </tr>
-                <tr class="row-total">
-                    <td><strong>РЕКОМЕНДУЕМЫЙ НОМИНАЛЬНЫЙ ОБЪЁМ ЁМКОСТИ</strong></td>
-                    <td class="center"><strong>30,0 м³ (единый резервуар)</strong></td>
-                    <td class="center"><strong>25,0 м³ (герметичный накопитель)</strong></td>
-                </tr>
-                <tr>
-                    <td><strong>Габариты резервуара и размещение</strong></td>
-                    <td class="center">Горизонтальный цилиндр: ∅ 2,4 м, L = 6,8 м (занимает 18 м² из 84 м² павильона)</td>
-                    <td class="center">Горизонтальный цилиндр: ∅ 2,4 м, L = 5,6 м (установка ниже отметки пола душа)</td>
-                </tr>
-                <tr>
-                    <td><strong>График спецтранспорта (раз в 48 часов)</strong></td>
-                    <td class="center"><strong>5 рейсов</strong> водовоза АЦПТ-5,0 (или <strong>3 рейса</strong> АЦ-10) каждые 48 часов</td>
-                    <td class="center"><strong>2 рейса</strong> ассенизатора КАМАЗ (10 м³) каждые 48 ч (или по 1 рейсу в сутки)</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-
-    <div class="calc-norm-section">
-        <div class="calc-norm-title">📐 Расчётное обоснование, формулы и нормативные ссылки к Разделу 4</div>
-        <p><strong>Формулы определения геометрического (номинального) объёма единого накопителя ХВС и бака стоков:</strong></p>
-        <div class="formula-line">
-            W<sub>ном.ХВС</sub> = [Q<sub>48</sub> × (1 + k<sub>рез</sub>)] / &eta;<sub>ХВС</sub> = (19,92 × 1,20) / 0,81 = 23,904 / 0,81 = 29,51 м³ &rArr; Принимаем 30,0 м³
-        </div>
-        <div class="formula-line">
-            W<sub>ном.ЖБО</sub> = (W<sub>ст.теор</sub> × K<sub>непр</sub>) / &eta;<sub>ЖБО</sub> = 20,124 / 0,805 = 25,00 м³ &rArr; Принимаем 25,0 м³ (порог отсечки 85% = 21,25 м³)
-        </div>
-        <div class="norm-ref">
-            <strong>Нормативные ссылки:</strong><br>
-            • <strong>СП 31.13330.2021 «Водоснабжение. Наружные сети и сооружения» (Раздел 12, п. 12.28):</strong> устройство резервуаров чистой воды, дыхательных клапанов с фильтрами, люков-лазов и обеспечение полной сменяемости воды за 48 часов.<br>
-            • <strong>СанПиН 2.1.3684-21 (п. 75, 82) и СП 73.13330.2016 (п. 7.4):</strong> обязательная предпусковая и периодическая промывка и дезинфекция единого накопителя раствором активного хлора; поддержание в летнюю жару остаточного свободного хлора 0,3–0,5 мг/л.
-        </div>
-    </div>
-
-    <!-- РАЗДЕЛ 5: НАСОСНАЯ СТАНЦИЯ И КОТЕЛЬНАЯ ДУША -->
-    <h2>Раздел 5. Расчёт мощности насосной станции (12×7 м) и нагрева воды</h2>
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th style="width: 38%;">Расчётный параметр станции и теплогенератора</th>
-                    <th style="width: 24%;" class="center">Расчётное значение</th>
-                    <th style="width: 38%;">Принятое техническое решение</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><strong>1. Пиковый секундный расход воды (q<sub>пик</sub>)</strong></td>
-                    <td class="center"><strong>2,78 л/с</strong></td>
-                    <td>Одновременная работа: 12 сеток душа (1,44 л/с) + 12 кранов умывальника (0,84 л/с) + 2 крана кухни (0,50 л/с)</td>
-                </tr>
-                <tr>
-                    <td><strong>2. Максимальная часовая подача насоса (Q<sub>макс.ч</sub>)</strong></td>
-                    <td class="center"><strong>10,0 м³/ч</strong></td>
-                    <td>Сдвоенная станция (1 рабочий + 1 резервный 100%) с ЧРП</td>
-                </tr>
-                <tr>
-                    <td><strong>3. Требуемый напор насосной станции (H<sub>тр</sub>)</strong></td>
-                    <td class="center"><strong>32,0 м вод. ст. (3,2 бар)</strong></td>
-                    <td>Геометрия 3,5 м + потери в ПНД ∅ 63 мм и фильтрах 8,5 м + свободный напор у смесителей 20,0 м</td>
-                </tr>
-                <tr class="row-total">
-                    <td><strong>4. Мощность электродвигателя насосной станции</strong></td>
-                    <td class="center"><strong>2,2 кВт (рабочий)</strong></td>
-                    <td>Установленная мощность 2×2,2 кВт (380 В) + мембранный гидроаккумулятор <strong>300–500 л</strong> + УФ-стерилизатор (1,5 кВт)</td>
-                </tr>
-                <tr>
-                    <td><strong>5. Тепловая мощность водонагревателя душа (12×7 м)</strong></td>
-                    <td class="center"><strong>48,8 кВт (расч.)</strong></td>
-                    <td>Дизельный или твердотопливный водогрейный котёл <strong>50 кВт</strong> с баком-аккумулятором ГВС на <strong>1000 л</strong></td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-
-    <div class="calc-norm-section">
-        <div class="calc-norm-title">📐 Расчётное обоснование, формулы и нормативные ссылки к Разделу 5</div>
-        <p><strong>1. Формула расчёта напора и электрической мощности насосного агрегата:</strong></p>
-        <div class="formula-line">
-            H<sub>тр</sub> = H<sub>геом</sub> + i·L·k<sub>м</sub> + &Delta;h<sub>ф</sub> + H<sub>св</sub> = 3,5 + (0,028 × 100 × 1,3) + 4,8 + 20,0 = 31,94 м &rArr; 32,0 м вод. ст.
-        </div>
-        <div class="formula-line">
-            P<sub>эл</sub> = (&rho; · g · Q · H) / (3600 · 1000 · &eta;<sub>нас</sub> · &eta;<sub>дв</sub>) = (1000 × 9,81 × 10,0 × 32) / (3 600 000 × 0,65 × 0,85) = 1,58 кВт &rArr; Двигатель 2,2 кВт
-        </div>
-        <p><strong>2. Формула тепловой мощности котла группового душа:</strong> Нагрев 2,10 м³ горячей воды от <i>T</i><sub>х</sub> = 15 °C до <i>T</i><sub>г</sub> = 65 °C (&Delta;<i>T</i> = 50 °C) за время работы душа <i>t</i> = 2,5 часа (по 840 л/ч ГВС):</p>
-        <div class="formula-line">
-            P<sub>тепл</sub> = (G<sub>ГВС.ч</sub> × c<sub>p</sub> × &Delta;T) / 3600 = (840 кг/ч × 4,187 кДж/(кг·°C) × 50 °C) / 3600 = 48,85 кВт &rArr; Котёл 50 кВт
-        </div>
-        <div class="norm-ref">
-            <strong>Нормативные ссылки:</strong><br>
-            • <strong>СП 30.13330.2020 (Раздел 5, Раздел 12):</strong> расчёт секундных и часовых расходов воды, подбор насосных установок с 100% резервированием, защита от сухого хода и обратного тока воды (обратные клапаны, воздушный разрыв струи при заправке бака).<br>
-            • <strong>Правила противопожарного режима в РФ (Постановление Правительства РФ № 1479, п. 391–399) и СП 8.13130.2020 (п. 5.2, 5.11):</strong> оборудование единого резервуара 30 м³ нижним краном с пожарной соединительной головкой <strong>ГМ-50 / ГМ-70</strong> и размещение в павильоне 12×7 м переносной пожарной мотопомпы (600–800 л/мин).
-        </div>
-    </div>
-
-    <div class="footer-sign">
-        <div>Разработал: Инженер-проектировщик систем ВК, специалист по СЭБ и ПБ</div>
-        <div>Объект: 120 мужчин | МО | Лето | Ежедневный душ | Единый бак 30 м³</div>
-        <div>Версия документа: v5 (2026 г.)</div>
-    </div>
-
+<div class="g">
+ <div class="c"><h2>Прямой IPv4 / IPv6</h2><div class="row"><span class="mu">IPv4</span><span id="i4">…</span></div><div class="row"><span class="mu">IPv6</span><span id="i6">…</span></div></div>
+ <div class="c"><h2>Cloudflare: маршрут IP</h2><div class="row"><span class="mu">IP</span><span id="cip">…</span></div><div class="row"><span class="mu">Страна / узел</span><span id="cloc">…</span></div><div class="row"><span class="mu">WARP</span><span id="cw">…</span></div></div>
+ <div class="c"><h2>Целевой IP (Claude, Gemini, Antigravity)</h2><div class="ip" id="tip">…</div><div style="font-size:22px;margin-top:6px" id="tfl"></div><div class="mu" id="tst"></div></div>
 </div>
 
+<div class="g">
+ <div class="c"><h2>Шкала доверия</h2>
+  <div class="sc"><b id="sn">—</b><span id="sl" class="b n">…</span></div>
+  <div class="tr"><i id="sm" style="left:0"></i></div><div class="sp"><span>0 · Высокий риск</span><span>100 · Надёжный</span></div>
+  <div class="row" style="margin-top:12px"><span>Claude</span><span id="rg" class="b n">…</span></div><div class="row"><span>Gemini</span><span id="rg2" class="b n">…</span></div><div class="row"><span>Antigravity</span><span id="rg3" class="b n">…</span></div>
+  <p class="mu" id="why" style="margin:8px 0 0"></p><p class="mu" style="margin:8px 0 0;font-size:12.5px">Gemini и Antigravity учитывают не только IP, но и страну Google-аккаунта и платёжного профиля; для Antigravity нужен возраст 18+. Актуальные списки: antigravity.google/docs/faq и support.google.com/gemini/answer/13575153.</p>
+ </div>
+ <div class="c"><h2>Свойства IP</h2><table id="pr"></table></div>
+ <div class="c"><h2>Безопасность и анонимность</h2><div id="sec" class="mu">Проверяем…</div></div>
+</div>
+
+<div class="g">
+ <div class="c"><h2>Доступность серверов</h2><div id="pg"></div><p class="mu" style="margin:8px 0 0">Поскольку серверы Claude расположены преимущественно в США, задержка более 100 мс является нормой.</p></div>
+ <div class="c"><h2>Утечка WebRTC (UDP)</h2><div id="rtc">…</div></div>
+ <div class="c"><h2>Утечка DNS</h2><div id="dns">…</div></div>
+</div>
+
+<div class="c full" style="margin-bottom:14px"><h2>Цифровой отпечаток устройства</h2><table id="fp"></table></div>
+
+<div class="c full" style="margin-bottom:14px">
+ <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">История проверок</h2><button id="hc">Очистить историю</button></div>
+ <p class="mu" style="margin:6px 0 10px">🔒 100% конфиденциально: данные хранятся только в вашем браузере.</p>
+ <div id="hs"></div>
+</div>
+
+<div class="c full"><h2>Промпты для AI</h2><p class="mu" style="margin:0 0 10px">Скопируйте промпт и вставьте в Claude, Gemini или агента Antigravity. В первом промпте результаты проверки подставляются автоматически.</p><div class="kb" id="kb"></div></div>
+</div>
+<dialog id="dg"><div id="db"></div><div class="bar" style="margin-top:12px"><button id="cp" class="p">Копировать</button><button id="dc">Закрыть</button></div></dialog>
+
+<script>
+if(!AbortSignal.timeout)AbortSignal.timeout=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
+const $=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const J=(u,t=8000)=>fetch(u,{signal:AbortSignal.timeout(t)}).then(r=>{if(!r.ok)throw 0;return r.json()});
+const X=(u,t=8000)=>fetch(u,{signal:AbortSignal.timeout(t)}).then(r=>{if(!r.ok)throw 0;return r.text()});
+const bd=(t,c)=>`<span class="b ${c}">${esc(t)}</span>`;
+let hide=false,S={};
+const mask=v=>!v?'—':v.includes(':')?'****:****:****:****':'***.***.***.***';
+const ipT=v=>`<span class="ip" data-v="${esc(v)}">${hide?mask(v):esc(v||'—')}</span>`;
+const remask=()=>document.querySelectorAll('.ip[data-v]').forEach(e=>e.textContent=hide?mask(e.dataset.v):(e.dataset.v||'—'));
+
+/* Тема */
+const mq=matchMedia('(prefers-color-scheme:dark)');
+function theme(){const v=localStorage.getItem('th')||'system';$('#th').value=v;document.documentElement.dataset.t=v==='system'?(mq.matches?'dark':'light'):v}
+$('#th').onchange=e=>{try{localStorage.setItem('th',e.target.value)}catch(_){}theme()};mq.onchange=theme;theme();
+$('#hd').onclick=e=>{hide=!hide;e.target.classList.toggle('on',hide);e.target.textContent=hide?'Показать IP':'Скрыть IP';remask()};
+
+/* Данные */
+const UNS=new Set(['CN','HK','MO','RU','BY','IR','KP','CU','SY','AF']);
+const UNG=new Set(['CN','RU','BY','IR','KP','CU','SY','AF']);
+const UNA=new Set(['CN','HK','RU','BY','IR','KP','CU','SY','AF']);
+const HOST=/hosting|cloud|data ?cent|server|vps|amazon|aws|google|microsoft|azure|digitalocean|ovh|hetzner|vultr|linode|akamai|oracle|contabo|choopa|m247|leaseweb|colo|quadranet|datacamp|vpn|proxy/i;
+const FLAG=cc=>cc&&cc.length===2?String.fromCodePoint(...[...cc.toUpperCase()].map(c=>127397+c.charCodeAt(0))):'';
+const isPriv=ip=>/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|127\.|f[cd]|fe80)/i.test(ip);
+const offs=tz=>{try{const d=new Date();return Math.round((new Date(d.toLocaleString('en-US',{timeZone:tz}))-new Date(d.toLocaleString('en-US',{timeZone:'UTC'})))/6e4)}catch(_){return null}};
+const btz=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+let GD={};const GK='ipchk_geo3';
+async function J2(u,n,d){let r;
+ try{r=await fetch(u,{signal:AbortSignal.timeout(6000)})}
+ catch(e){let m='таймаут';if(!(e&&e.name==='TimeoutError')){try{await fetch(u.replace(/([?&])key=[^&]*&?/,'$1'),{mode:'no-cors',signal:AbortSignal.timeout(4000)});m='сервер доступен, но браузер не может прочитать ответ (CORS)'}catch(_){m='соединение заблокировано (сеть, VPN, блокировщик рекламы)'}}d[n]=m;return null}
+ if(!r.ok){d[n]='HTTP '+r.status+(r.status===429?' (лимит запросов)':'');return null}
+ try{return await r.json()}catch(_){d[n]='ответ не JSON (возможно, страница проверки)';return null}}
+const PC_PROXY=''; // адрес Cloudflare Worker (см. worker.js); пусто = прямые запросы с ключами
+const _k=['D0gGDF9RSQUOCVhAU1hfWEcBUVxfEVZYCV1IAQ5eXEJQXwlcR1tdUlBAAFleXBZVUVhfRFQMUgpIVAtfXERXWA==','CkQAXFhfFlVZX1lABwlaDRJSWg9ZEwZYDQgWUVxYWEYAUF9bEVJaWgtCBgpSChVWUVheQloNWQ1FUl9aW0RSDQ=='],_s='ipchk';
+const PK=()=>_k.map(x=>{const t=atob(x);let o='';for(let i=0;i<t.length;i++)o+=String.fromCharCode(t.charCodeAt(i)^_s.charCodeAt(i%_s.length));return o});
+async function pcheck(ip,q,d){
+ if(PC_PROXY){const n='proxycheck.io (воркер)',r=await J2(PC_PROXY+(PC_PROXY.includes('?')?'&':'?')+'ip='+q,n,d);if(r&&r[ip])return r;if(r)d[n]=String(r.message||r.status).slice(0,70);return null}
+ const ks=PK();if(Math.random()<.5)ks.reverse();
+ for(let i=0;i<ks.length;i++){const n='proxycheck.io (ключ '+(i+1)+')',r=await J2('https://proxycheck.io/v2/'+q+'?key='+encodeURIComponent(ks[i])+'&vpn=1&asn=1&risk=1',n,d);
+  if(r&&r[ip])return r;if(r)d[n]=String(r.message||r.status).slice(0,70)}
+ const r2=await J2('https://proxycheck.io/v2/'+q,'proxycheck.io (без ключа)',d);return r2&&r2[ip]?r2:null}
+async function geo(ip){
+ try{const c=JSON.parse(localStorage.getItem(GK)||'null');if(c&&c.ip===ip&&Date.now()-c.t<216e5&&c.g)return c.g}catch(_){}
+ const d=GD,q=encodeURIComponent(ip);
+ const [a,b]=await Promise.all([J2('https://api.ipapi.is/?q='+q,'ipapi.is',d),pcheck(ip,q,d)]);
+ const A=a&&!a.error&&(a.location||a.country)?a:null;
+ const B=b&&b.status!=='error'&&b.status!=='denied'?(b[ip]||null):null;
+ if(a&&!A&&!d['ipapi.is'])d['ipapi.is']='неожиданный ответ';
+ const as=String(A&&!A.location?A.asn||'':'');
+ const N=A?(A.location?{cc:A.location.country_code,country:A.location.country,region:A.location.state,city:A.location.city,tz:A.location.timezone,asn:A.asn?.asn,org:A.asn?.org,isp:A.company?.name}
+  :{cc:A.country_code||'',country:A.country,region:A.region,city:A.city,tz:A.timezone,asn:as.split(' ')[0],org:as.split(' ').slice(1).join(' '),isp:typeof A.company==='string'?A.company:A.company?.name}):null;
+ let F=null,fbk='';
+ if(!N&&!B?.country){const w=await J2('https://ipwho.is/'+q,'ipwho.is',d);
+  if(w&&w.success!==false){fbk='ipwho.is';F={cc:w.country_code,country:w.country,region:w.region,city:w.city,asn:w.connection?.asn,isp:w.connection?.isp||w.connection?.org,tz:w.timezone?.id}}
+  else{const f=await J2('https://free.freeipapi.com/api/v1/json/'+q,'freeipapi',d);
+   if(f&&f.countryCode){fbk='freeipapi';F={cc:f.countryCode,country:f.countryName,region:f.regionName,city:f.cityName,asn:f.asn,isp:f.asnOrganization,tz:(f.timeZones&&f.timeZones[0])||''}}}}
+ if(!N&&!B&&!F)return null;
+ const ty=B?.type||'',isp=N?.isp||B?.provider||F?.isp||N?.org||'',org=N?.org||B?.provider||F?.isp||'';
+ const hasF=A&&('is_vpn' in A||'is_datacenter' in A);
+ const fa=hasF?{dc:!!A.is_datacenter,vpn:!!A.is_vpn,proxy:!!A.is_proxy,tor:!!A.is_tor}:{dc:null,vpn:null,proxy:null,tor:null};
+ const fb=B?{dc:/host/i.test(ty),vpn:/vpn/i.test(ty),proxy:B.proxy==='yes'&&!/vpn|tor/i.test(ty),tor:/tor/i.test(ty)}:{dc:null,vpn:null,proxy:null,tor:null};
+ const or=(x,y)=>x==null&&y==null?null:!!(x||y);
+ const dc=or(fa.dc,fb.dc),hh=HOST.test(isp+' '+org);
+ return{cc:N?.cc||B?.isocode||F?.cc||'',country:N?.country||B?.country||F?.country||'',region:N?.region||B?.region||F?.region||'',city:N?.city||B?.city||F?.city||'',
+  asn:N?.asn||B?.asn||F?.asn||'',isp:isp||org,org,tz:N?.tz||B?.timezone||F?.tz||'',ty,
+  dc:dc==null?hh:(dc||hh),hh,vpn:or(fa.vpn,fb.vpn),proxy:or(fa.proxy,fb.proxy),tor:or(fa.tor,fb.tor),
+  mob:!!A?.is_mobile||/wireless|mobile/i.test(ty),abuse:!!A?.is_abuser,fa,fb,okA:!!A,okB:!!B,fbk,risk:B?.risk!=null&&!isNaN(+B.risk)?+B.risk:null,vpnh:/vpn/i.test(isp+' '+org),
+  heur:[fa,fb].every(f=>f.vpn==null&&f.proxy==null&&f.tor==null&&f.dc==null)};
+}
+function tzMis(G){const bo=offs(btz()),io=G?.tz?offs(G.tz):null;return bo!=null&&io!=null&&bo!==io}
+function renderSec(G){const mis=tzMis(G);
+ const yn=(x,y)=>{const bad=x===true||y===true,n=x==null&&y==null,t=v=>v==null?'—':v?'да':'нет';
+  return `<span style="display:flex;gap:8px;align-items:center"><span class="mu" style="font-size:12px">${t(x)} / ${t(y)}</span>${n?bd('Нет данных','n'):bad?bd('Обнаружено','bad'):bd('Безопасно','ok')}</span>`};
+ const fa=G?.fa||{},fb=G?.fb||{},H=G&&G.heur;
+ const hy=(ok,t)=>`<span class="b ${ok?'wn':'n'}" title="Оценка по названию провайдера, а не данные источников">${ok?t:'Нет данных'}</span>`;
+ const hv=G&&G.vpnh&&!(fa.vpn||fb.vpn),hd=G&&G.hh&&!(fa.dc||fb.dc),anyH=hv||hd;
+ const rows=[['VPN',hv?hy(true,'Похоже на VPN*'):H?hy(false):yn(fa.vpn,fb.vpn)],['Proxy',H?hy(false):yn(fa.proxy,fb.proxy)],['Tor',H?hy(false):yn(fa.tor,fb.tor)],['Риск-скор proxycheck.io',G?.risk!=null?bd(G.risk+' / 100',G.risk<34?'ok':G.risk<66?'wn':'bad'):bd('Нет данных','n')],['Хостинг / дата-центр',hd?hy(true,'Похоже на хостинг*'):H?hy(false):yn(fa.dc,fb.dc)]];
+ $('#sec').className='';
+ $('#sec').innerHTML='<p class="mu" style="margin:0 0 6px;font-size:12px">Флаги: ipapi.is / proxycheck.io (да — сработал; «—» — источник флаг не отдаёт)</p>'+
+  rows.map(r=>`<div class="row"><span>${r[0]}</span>${r[1]}</div>`).join('')+
+  `<div class="row"><span>Несоответствие часовых поясов</span>${G?(mis?bd('Обнаружено','bad'):bd('Безопасно','ok')):bd('Нет данных','n')}</div>`+
+  `<div class="row"><span>Источники ответили</span><span>${bd('ipapi.is',G?.okA?'ok':'bad')} ${bd('proxycheck.io',G?.okB?'ok':'bad')}</span></div>`+
+  (anyH||H?'<p class="mu" style="font-size:12px;margin:8px 0 0">* Оценка по названию провайдера, а не данные источников. Флаги VPN, прокси и Tor даёт proxycheck.io по ключу; бесплатный ipapi.is их больше не отдаёт.</p>':'')}
+async function ping(u){let fast=0;
+ for(const path of ['/cdn-cgi/trace','/']){const r=[];
+  for(let i=0;i<4;i++){const t=performance.now();try{await fetch(u+path+'?_='+Math.random(),{mode:'no-cors',cache:'no-store',signal:AbortSignal.timeout(6000)});r.push(performance.now()-t)}catch(_){if(performance.now()-t<4000)fast++}}
+  if(r.length){const a=r.length>1?r.slice(1):r;return{ms:Math.round(Math.min(...a))}}}
+ return{ms:null,fast}}
+async function pings(){$('#pg').innerHTML='<span class="mu">Измеряем…</span>';
+ const L=[['claude.ai','https://claude.ai'],['www.anthropic.com','https://www.anthropic.com'],['gemini.google.com','https://gemini.google.com'],['antigravity.google','https://antigravity.google']];
+ const R=await Promise.all(L.map(l=>ping(l[1])));
+ $('#pg').innerHTML=L.map((l,i)=>{const m=R[i];return `<div class="row"><span>${l[0]}</span>${m.ms!=null?bd(m.ms+' мс',m.ms<150?'ok':m.ms<350?'wn':'bad'):m.fast>=8?'<span class="b wn">Ответ скрыт</span>':bd('Недоступен','bad')}</div>`}).join('')+(R.some(m=>m.ms==null&&m.fast>=8)?'<p class="mu" style="margin:8px 0 0">«Ответ скрыт»: запрос завершился быстрой ошибкой. Так бывает, когда сайт показывает проверку Cloudflare и запрещает читать ответ из другого домена, но и при блокировке соединения. Откройте сайт вручную, чтобы уточнить.</p>':'');return R}
+
+function rtc(){return new Promise(res=>{let pc;const P=new Set(),L=new Set();
+ try{pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]})}catch(_){return res(null)}
+ let d=0;const fin=()=>{if(d++)return;try{pc.close()}catch(_){}res({pub:[...P],loc:[...L]})};
+ pc.createDataChannel('x');
+ pc.onicecandidate=e=>{if(!e.candidate)return fin();const m=e.candidate.candidate.split(' '),ip=m[4],t=m[7];if(!ip)return;
+  if(t==='srflx'||(t==='host'&&!isPriv(ip)&&!ip.endsWith('.local')))P.add(ip);else L.add(ip)};
+ setTimeout(fin,4500);pc.createOffer().then(o=>pc.setLocalDescription(o)).catch(()=>res(null))})}
+
+async function dnsT(){const id=(await X('https://bash.ws/id')).trim();
+ for(let i=1;i<=6;i++)fetch(`https://${i}.${id}.bash.ws`,{mode:'no-cors',cache:'no-store'}).catch(()=>{});
+ await sleep(3500);const r=await J(`https://bash.ws/dnsleak/test/${id}?json`);return r.filter(x=>x.type==='dns')}
+
+async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16)}
+async function fingerprint(G){
+ const ua=navigator.userAgent,os=/Windows/.test(ua)?'Windows':/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':/Mac/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'?';
+ const br=/Edg\//.test(ua)?'Edge':/OPR\//.test(ua)?'Opera':/Firefox\//.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'?';
+ let gl='Недоступно';try{const c=document.createElement('canvas').getContext('webgl'),x=c.getExtension('WEBGL_debug_renderer_info');gl=x?c.getParameter(x.UNMASKED_RENDERER_WEBGL):c.getParameter(c.RENDERER)}catch(_){}
+ let ch='Недоступно';try{const c=document.createElement('canvas');c.width=220;c.height=40;const t=c.getContext('2d');t.font='16px Arial';t.fillStyle='#f60';t.fillRect(5,5,80,25);t.fillStyle='#069';t.fillText('Claude IP check ☃ 123',8,24);ch=await hash(c.toDataURL())}catch(_){}
+ const cn=navigator.connection,tz=btz(),bo=offs(tz),io=G?.tz?offs(G.tz):null,mis=bo!=null&&io!=null&&bo!==io;
+ const dnt=navigator.doNotTrack==='1'||window.doNotTrack==='1';
+ const rows=[['Часовой пояс браузера',mis?`<span class="red">${esc(tz)} ≠ ${esc(G.tz)} (по IP)</span>`:esc(tz)+(G?.tz?` ✓ совпадает с IP`:'')],['Язык системы',esc((navigator.languages||[navigator.language]).join(', '))],['ОС и браузер',`${os} · ${br}`],
+  ['Сенсорный экран',navigator.maxTouchPoints>0?`Да (${navigator.maxTouchPoints} касаний)`:'Нет'],['Тип сети',cn?`${cn.effectiveType||'?'}${cn.type?' / '+cn.type:''}, ${cn.downlink||'?'} Мбит/с, RTT ${cn.rtt??'?'} мс`:'API недоступен'],
+  ['Do Not Track',dnt?'Включён':'Выключен'],['WebGL Renderer',esc(gl)],['Canvas-отпечаток',`<code>${ch}</code>`]];
+ $('#fp').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');return mis}
+
+/* Основной запуск */
+async function run(){try{await runMain()}catch(e){console.error(e);const b=$('#rf');b.disabled=false;b.textContent='Обновить';['#sec','#rtc','#dns'].forEach(q=>{const x=$(q);if(/^(Проверяем…|…)$/.test(x.textContent.trim()))x.textContent='Ошибка скрипта: '+(e&&e.message||e)})}}
+async function runMain(){
+ const btn=$('#rf');btn.disabled=true;btn.textContent='Проверяем…';S={};
+ ['#i4','#i6','#cip','#cloc','#cw'].forEach(s=>$(s).textContent='…');$('#rtc').textContent='…';$('#dns').textContent='…';$('#sec').className='mu';$('#sec').textContent='Проверяем…';
+ const pP=pings(),rP=rtc();
+ const [a,b,c]=await Promise.allSettled([J('https://api.ipify.org?format=json'),J('https://api6.ipify.org?format=json',5000),X('https://www.cloudflare.com/cdn-cgi/trace')]);
+ S.ip4=a.status==='fulfilled'?a.value.ip:'';S.ip6=b.status==='fulfilled'?b.value.ip:'';
+ const cf={};if(c.status==='fulfilled')c.value.split('\n').forEach(l=>{const i=l.indexOf('=');if(i>0)cf[l.slice(0,i)]=l.slice(i+1)});S.cf=cf;
+ $('#i4').innerHTML=S.ip4?ipT(S.ip4):bd('Не определён','n');$('#i6').innerHTML=S.ip6?ipT(S.ip6):bd('Нет IPv6','n');
+ $('#cip').innerHTML=cf.ip?ipT(cf.ip):bd('Недоступно','n');$('#cloc').innerHTML=cf.loc?`${FLAG(cf.loc)} ${esc(cf.loc)} · ${esc(cf.colo||'')}`:'—';$('#cw').innerHTML=cf.warp?bd(cf.warp==='off'?'Выключен':'Включён',cf.warp==='off'?'ok':'wn'):'—';
+ const tip=cf.ip||S.ip4||S.ip6||'';S.tip=tip;
+ const v6=(tip||'').includes(':')||!!S.ip6;$('#v6').hidden=!v6;
+ $('#tip').innerHTML=tip?ipT(tip):bd('Не определён','bad');
+ GD={};const G=tip?await geo(tip):null;if(G&&!G.cc&&cf.loc&&tip===cf.ip)G.cc=cf.loc;S.G=G;
+ $('#tfl').textContent=G?`${FLAG(G.cc)} ${G.country}`:'';
+ const pr=$('#pr'),dg=Object.entries(GD).map(([k,v])=>`${k}: ${v}`).join('; ');
+ if(G){const net=G.dc?'Дата-центр':G.mob?'Мобильный':'Резидентский';S.net=net;
+  pr.innerHTML=[['Страна и регион',esc(G.country+(G.region?', '+G.region:''))],['Город',esc(G.city||'—')],['Тип сети',net],['ASN',esc(G.asn?('AS'+String(G.asn).replace(/^AS/i,'')):'—')],['Провайдер (ISP)',esc(G.isp||'—')],
+   ['Источники',`${bd('ipapi.is',G.okA?'ok':'bad')} ${bd('proxycheck.io',G.okB?'ok':'bad')}${G.fbk?' '+bd(G.fbk+' (резерв)','wn'):''}${dg?`<div class="mu" style="font-size:12px;margin-top:4px">${esc(dg)}</div>`:''}`]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}
+ else pr.innerHTML=`<tr><td colspan="2">Не удалось получить данные ни от одного источника.<div class="mu" style="margin:6px 0">${esc(dg||'нет ответа')}</div><div class="mu" style="margin-bottom:8px">Возможные причины: лимит запросов у бесплатных API (часто на общем IP VPN), блокировщик рекламы или антивирус, ограничения сети.${cf.loc?' Страна по Cloudflare: '+esc(cf.loc)+'.':''}</div><button onclick="run()">Повторить</button></td></tr>`;
+ renderSec(G);
+ const [mis,rt]=await Promise.all([fingerprint(G).catch(()=>tzMis(G)),rP]);
+ /* WebRTC */
+ const known=[S.ip4,S.ip6,cf.ip].filter(Boolean),leakIps=rt?rt.pub.filter(x=>!known.includes(x)):[];S.leak=leakIps.length>0;
+ $('#rtc').innerHTML=!rt?bd('WebRTC недоступен / отключён','n'):`<div class="row"><span>Статус</span>${S.leak?bd('Обнаружена утечка','bad'):bd('Безопасно','ok')}</div>`+
+  `<div class="row"><span>Публичные UDP IP</span><span>${rt.pub.length?rt.pub.map(ipT).join('<br>'):'—'}</span></div>`+
+  `<div class="row"><span>Локальные</span><span>${rt.loc.length?rt.loc.map(ipT).join('<br>'):'скрыты (mDNS)'}</span></div>`+
+  (S.leak?'<p class="mu">Через WebRTC виден IP, отличный от основного — трафик UDP обходит ваш VPN/прокси.</p>':'');
+ /* Безопасность */
+ /* Оценка */
+ let sc=100;const why=[];const pen=(n,t)=>{sc-=n;why.push(`−${n} ${t}`)};
+ if(!G){sc=40;why.push('нет данных об IP')}else{
+  if(UNS.has(G.cc))pen(45,'регион не поддерживается');if(G.dc)pen(30,'дата-центр/хостинг');if(G.vpn)pen(15,'VPN');if(G.proxy)pen(20,'прокси');if(G.tor)pen(40,'Tor');if(G.risk>=66)pen(15,'высокий риск-скор proxycheck.io');else if(G.risk>=34)pen(7,'средний риск-скор proxycheck.io');if(G.abuse)pen(15,'IP в списках злоупотреблений');if(mis)pen(10,'часовой пояс не совпадает')}
+ if(S.leak)pen(15,'утечка WebRTC');if(v6)pen(5,'IPv6');
+ sc=Math.max(0,Math.min(100,sc));S.sc=sc;
+ $('#sn').textContent=sc;$('#sm').style.left=Math.max(2,Math.min(98,sc))+'%';
+ $('#sl').className='b '+(sc>=70?'ok':sc>=40?'wn':'bad');$('#sl').textContent=sc>=70?'Надёжный':sc>=40?'Средний риск':'Высокий риск';
+ $('#why').textContent=why.length?'Снижение балла: '+why.join('; '):'Замечаний не найдено.';
+ [['#rg',UNS],['#rg2',UNG],['#rg3',UNA]].forEach(([q,u])=>{const e=$(q);if(!G){e.className='b wn';e.textContent='Требуется проверка'}else if(u.has(G.cc)){e.className='b bad';e.textContent='Не поддерживается'}else{e.className='b ok';e.textContent='Поддерживается'}});
+ $('#tst').textContent=G?(UNS.has(G.cc)||UNG.has(G.cc)||UNA.has(G.cc)?'Страна IP в списке ограничений хотя бы одного сервиса':'Страна IP не в списках ограничений'):'';
+ const pg=await pP;
+ try{saveH({t:Date.now(),ip:tip,cc:G?.cc||'',sc,net:S.net||'—',ms:pg[0].ms})}catch(_){}renderH();
+ /* DNS (дольше всех) */
+ $('#dns').innerHTML='<span class="mu">Проверяем DNS-резолверы…</span>';
+ try{const d=await dnsT();if(!d.length)throw 0;
+  const cc=(G?.country||'').toLowerCase(),odd=d.filter(x=>cc&&!String(x.country_name||x.country||'').toLowerCase().includes(cc)&&String(x.country||'').toUpperCase()!==G?.cc);
+  $('#dns').innerHTML=`<div class="row"><span>Статус</span>${odd.length?bd('Возможна утечка','wn'):bd('Безопасно','ok')}</div>`+d.slice(0,6).map(x=>`<div class="row"><span>${ipT(x.ip)}</span><span class="mu">${esc(x.country_name||x.country||'')} ${esc(x.asn||'')}</span></div>`).join('')+(odd.length?'<p class="mu">Резолверы находятся не в стране вашего IP — запросы могут уходить через провайдера.</p>':'')}
+ catch(_){$('#dns').innerHTML=bd('Не удалось проверить (сервис недоступен)','n')}
+ btn.disabled=false;btn.textContent='Обновить'}
+
+/* История */
+const HK='ipchk_hist';
+const loadH=()=>{try{return JSON.parse(localStorage.getItem(HK))||[]}catch(_){return[]}};
+const saveH=e=>{const h=loadH();h.unshift(e);localStorage.setItem(HK,JSON.stringify(h.slice(0,10)))};
+function renderH(){const h=loadH();$('#hs').innerHTML=h.length?h.map(e=>`<div class="row"><span>${new Date(e.t).toLocaleString('ru-RU')}</span><span>${FLAG(e.cc)} ${ipT(e.ip)}</span><span class="mu">${esc(e.net)}${e.ms!=null?' · '+e.ms+' мс':''}</span>${bd(e.sc,e.sc>=70?'ok':e.sc>=40?'wn':'bad')}</div>`).join(''):'<span class="mu">Пока пусто.</span>'}
+$('#hc').onclick=()=>{try{localStorage.removeItem(HK)}catch(_){}renderH()};
+
+/* Промпты для AI */
+const fl=v=>v==null?'нет данных':v?'да':'нет';
+const rep=()=>{const G=S.G,m=v=>hide?mask(v):(v||'—');if(!G)return 'Данные проверки недоступны.';
+ return [`IP: ${m(S.tip)} (IPv4 ${m(S.ip4)}, IPv6 ${m(S.ip6)})`,`Страна: ${G.country} (${G.cc}), город: ${G.city||'—'}`,`ASN / провайдер: ${G.asn||'—'} / ${G.isp||'—'}`,`Тип сети: ${S.net||'—'}`,
+  `Часовой пояс IP: ${G.tz||'—'}; браузера: ${btz()}`,`VPN: ${fl(G.vpn)}, Proxy: ${fl(G.proxy)}, Tor: ${fl(G.tor)}, хостинг: ${fl(G.dc)}`,`Утечка WebRTC: ${S.leak?'да':'нет'}`,`Оценка доверия: ${S.sc}/100`].join('\n')};
+const KB=[
+['Разбор отчёта проверки IP','Ты эксперт по сетевой безопасности. Вот результаты проверки моего IP для работы с Claude, Gemini и Antigravity:\n\n{R}\n\nОбъясни простыми словами, какие пункты создают риск ограничений, и дай приоритетный список шагов по исправлению. Не предлагай способов обхода региональных ограничений сервисов.'],
+['Split Tunneling для AI-сервисов','Помоги настроить раздельное туннелирование в [VPN-клиент] на [ОС]. Эти домены должны идти через один и тот же выходной IP: claude.ai, claude.com, anthropic.com, api.anthropic.com, console.anthropic.com, gemini.google.com, aistudio.google.com, antigravity.google, accounts.google.com, generativelanguage.googleapis.com. Дай пошаговую инструкцию: правила по доменам, а не по приложениям, и как проверить результат.'],
+['Отключение IPv6 и утечки WebRTC','Объясни, как на [ОС] отключить IPv6 для сетевого адаптера и как в [браузер] ограничить WebRTC, чтобы он не раскрывал IP мимо VPN. Дай пошаговые пути в настройках или команды и способ проверить, что утечки нет.'],
+['Часовой пояс и язык под страну IP','Мой системный часовой пояс не совпадает с часовым поясом выходного IP. Напиши скрипт для [Windows PowerShell 7 / macOS / Linux], который выставляет системный часовой пояс по выходному IP и умеет откатываться. Подскажи, какой язык интерфейса браузера выбрать.'],
+['Страна Google-аккаунта для Gemini и Antigravity','Gemini и Antigravity проверяют страну Google-аккаунта и платёжного профиля. Составь чек-лист, как законно проверить и при необходимости изменить страну аккаунта: страница «Условия использования» (Country version), профиль Google Payments, официальная процедура смены страны. Укажи ограничения после смены.'],
+['Обращение в поддержку по блокировке','Помоги составить краткое вежливое обращение в поддержку [Anthropic / Google] на английском. Ситуация: [что произошло]. Я нахожусь в [страна], аккаунт: [тип]. Не добавляй неправдивых утверждений. Подскажи, какие данные приложить.']];
+$('#kb').innerHTML=KB.map((k,i)=>`<button data-i="${i}"><b>${esc(k[0])}</b></button>`).join('');
+let cur='';
+$('#kb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=KB[b.dataset.i];cur=k[1].replace('{R}',()=>rep());
+ $('#db').innerHTML=`<h2 style="font-size:18px">${esc(k[0])}</h2><pre>${esc(cur)}</pre>`;$('#cp').textContent='Копировать';$('#dg').showModal()};
+$('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(cur);$('#cp').textContent='Скопировано ✓'}catch(_){const r=document.createRange();r.selectNodeContents($('#db pre'));getSelection().removeAllRanges();getSelection().addRange(r);$('#cp').textContent='Выделено — нажмите Ctrl+C'}};
+$('#dc').onclick=()=>$('#dg').close();$('#dg').onclick=e=>{if(e.target.id==='dg')e.target.close()};
+$('#rf').onclick=run;renderH();run();
+</script>
 </body>
 </html>
