@@ -28,6 +28,7 @@ button.on{border-color:var(--ac);color:var(--ac)}
 .b.ok{background:var(--okb);color:var(--ok)}.b.wn{background:var(--wnb);color:var(--wn)}.b.bad{background:var(--badb);color:var(--bad)}.b.n{background:var(--nb);color:var(--mu)}
 table{width:100%;border-collapse:collapse}td{padding:7px 0;border-bottom:1px solid var(--bd);vertical-align:top;word-break:break-word}
 tr:last-child td{border:0}td:first-child{color:var(--mu);width:42%;padding-right:10px}
+.warn td{background:var(--wnb);color:var(--wn);padding:7px 8px}
 .sc{display:flex;align-items:baseline;gap:10px}.sc b{font-size:44px;line-height:1;letter-spacing:-.03em}
 .tr{position:relative;height:12px;border-radius:99px;background:linear-gradient(90deg,#dc2626,#f59e0b 50%,#16a34a);margin:12px 0 4px}
 .tr i{position:absolute;top:-4px;width:6px;height:20px;border-radius:3px;background:var(--fg);border:2px solid var(--bg);transform:translateX(-50%);transition:left .6s}
@@ -116,7 +117,7 @@ const isPriv=ip=>/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|127\.|f
 const offs=tz=>{try{const d=new Date();return Math.round((new Date(d.toLocaleString('en-US',{timeZone:tz}))-new Date(d.toLocaleString('en-US',{timeZone:'UTC'})))/6e4)}catch(_){return null}};
 const btz=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-let GD={};const GK='ipchk_geo3';
+let GD={};const GK='ipchk_geo4';
 async function J2(u,n,d){let r;
  try{r=await fetch(u,{signal:AbortSignal.timeout(6000)})}
  catch(e){let m='таймаут';if(!(e&&e.name==='TimeoutError')){try{await fetch(u.replace(/([?&])key=[^&]*&?/,'$1'),{mode:'no-cors',signal:AbortSignal.timeout(4000)});m='сервер доступен, но браузер не может прочитать ответ (CORS)'}catch(_){m='соединение заблокировано (сеть, VPN, блокировщик рекламы)'}}d[n]=m;return null}
@@ -151,14 +152,27 @@ async function geo(ip){
  const fb=B?{dc:/host/i.test(ty),vpn:/vpn/i.test(ty),proxy:B.proxy==='yes'&&!/vpn|tor/i.test(ty),tor:/tor/i.test(ty)}:{dc:null,vpn:null,proxy:null,tor:null};
  const or=(x,y)=>x==null&&y==null?null:!!(x||y);
  const dc=or(fa.dc,fb.dc),hh=HOST.test(isp+' '+org);
- return{cc:N?.cc||B?.isocode||F?.cc||'',country:N?.country||B?.country||F?.country||'',region:N?.region||B?.region||F?.region||'',city:N?.city||B?.city||F?.city||'',
-  asn:N?.asn||B?.asn||F?.asn||'',isp:isp||org,org,tz:N?.tz||B?.timezone||F?.tz||'',ty,
-  dc:dc==null?hh:(dc||hh),hh,vpn:or(fa.vpn,fb.vpn),proxy:or(fa.proxy,fb.proxy),tor:or(fa.tor,fb.tor),
+ const tzA=N?.tz||'',tzB=B?.timezone||'',cityA=N?.city||'',cityB=B?.city||'',ccA=N?.cc||'',ccB=B?.isocode||'';
+ return{cc:ccA||ccB||F?.cc||'',country:N?.country||B?.country||F?.country||'',region:N?.region||B?.region||F?.region||'',city:cityA||cityB||F?.city||'',
+  asn:N?.asn||B?.asn||F?.asn||'',isp:isp||org,org,tz:tzA||tzB||F?.tz||'',tzA,tzB,cityA,cityB,ccA,ccB,countryA:N?.country||'',countryB:B?.country||'',ty,
+  dc,hh,vpn:or(fa.vpn,fb.vpn),proxy:or(fa.proxy,fb.proxy),tor:or(fa.tor,fb.tor),
   mob:!!A?.is_mobile||/wireless|mobile/i.test(ty),abuse:!!A?.is_abuser,fa,fb,okA:!!A,okB:!!B,fbk,risk:B?.risk!=null&&!isNaN(+B.risk)?+B.risk:null,vpnh:/vpn/i.test(isp+' '+org),
   heur:[fa,fb].every(f=>f.vpn==null&&f.proxy==null&&f.tor==null&&f.dc==null)};
 }
-function tzMis(G){const bo=offs(btz()),io=G?.tz?offs(G.tz):null;return bo!=null&&io!=null&&bo!==io}
-function renderSec(G){const mis=tzMis(G);
+function tzMis(G){
+ const bo=offs(btz());if(bo==null||!G)return false;
+ const os=[...new Set([G.tzA,G.tzB,G.tz].filter(Boolean).map(offs).filter(v=>v!=null))];
+ return os.length>0&&!os.includes(bo);
+}
+function geoDiff(G){
+ if(!G||!G.okA||!G.okB)return false;
+ const oA=G.tzA?offs(G.tzA):null,oB=G.tzB?offs(G.tzB):null;
+ const cD=!!(G.cityA&&G.cityB&&G.cityA.trim().toLowerCase()!==G.cityB.trim().toLowerCase());
+ const tD=oA!=null&&oB!=null&&oA!==oB;
+ const kD=!!(G.ccA&&G.ccB&&G.ccA.toUpperCase()!==G.ccB.toUpperCase());
+ return cD||tD||kD;
+}
+function renderSec(G){const mis=tzMis(G),diff=geoDiff(G);
  const yn=(x,y)=>{const bad=x===true||y===true,n=x==null&&y==null,t=v=>v==null?'—':v?'да':'нет';
   return `<span style="display:flex;gap:8px;align-items:center"><span class="mu" style="font-size:12px">${t(x)} / ${t(y)}</span>${n?bd('Нет данных','n'):bad?bd('Обнаружено','bad'):bd('Безопасно','ok')}</span>`};
  const fa=G?.fa||{},fb=G?.fb||{},H=G&&G.heur;
@@ -168,7 +182,7 @@ function renderSec(G){const mis=tzMis(G);
  $('#sec').className='';
  $('#sec').innerHTML='<p class="mu" style="margin:0 0 6px;font-size:12px">Флаги: ipapi.is / proxycheck.io (да — сработал; «—» — источник флаг не отдаёт)</p>'+
   rows.map(r=>`<div class="row"><span>${r[0]}</span>${r[1]}</div>`).join('')+
-  `<div class="row"><span>Несоответствие часовых поясов</span>${G?(mis?bd('Обнаружено','bad'):bd('Безопасно','ok')):bd('Нет данных','n')}</div>`+
+  `<div class="row"><span>Несоответствие часовых поясов</span>${G?(diff?bd('Нет единого мнения','wn'):mis?bd('Обнаружено','bad'):bd('Безопасно','ok')):bd('Нет данных','n')}</div>`+
   `<div class="row"><span>Источники ответили</span><span>${bd('ipapi.is',G?.okA?'ok':'bad')} ${bd('proxycheck.io',G?.okB?'ok':'bad')}</span></div>`+
   (anyH||H?'<p class="mu" style="font-size:12px;margin:8px 0 0">* Оценка по названию провайдера, а не данные источников. Флаги VPN, прокси и Tor даёт proxycheck.io по ключу; бесплатный ipapi.is их больше не отдаёт.</p>':'')}
 async function ping(u){let fast=0;
@@ -199,9 +213,9 @@ async function fingerprint(G){
  const br=/Edg\//.test(ua)?'Edge':/OPR\//.test(ua)?'Opera':/Firefox\//.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'?';
  let gl='Недоступно';try{const c=document.createElement('canvas').getContext('webgl'),x=c.getExtension('WEBGL_debug_renderer_info');gl=x?c.getParameter(x.UNMASKED_RENDERER_WEBGL):c.getParameter(c.RENDERER)}catch(_){}
  let ch='Недоступно';try{const c=document.createElement('canvas');c.width=220;c.height=40;const t=c.getContext('2d');t.font='16px Arial';t.fillStyle='#f60';t.fillRect(5,5,80,25);t.fillStyle='#069';t.fillText('Claude IP check ☃ 123',8,24);ch=await hash(c.toDataURL())}catch(_){}
- const cn=navigator.connection,tz=btz(),bo=offs(tz),io=G?.tz?offs(G.tz):null,mis=bo!=null&&io!=null&&bo!==io;
+ const cn=navigator.connection,tz=btz(),mis=tzMis(G),tzs=G?[...new Set([G.tzA,G.tzB].filter(Boolean))]:[],tzLbl=tzs.length?tzs.join(' / '):(G?.tz||'');
  const dnt=navigator.doNotTrack==='1'||window.doNotTrack==='1';
- const rows=[['Часовой пояс браузера',mis?`<span class="red">${esc(tz)} ≠ ${esc(G.tz)} (по IP)</span>`:esc(tz)+(G?.tz?` ✓ совпадает с IP`:'')],['Язык системы',esc((navigator.languages||[navigator.language]).join(', '))],['ОС и браузер',`${os} · ${br}`],
+ const rows=[['Часовой пояс браузера',mis?`<span class="red">${esc(tz)} ≠ ${esc(tzLbl)} (по IP)</span>`:esc(tz)+(tzLbl?` ✓ совпадает с IP`:'')],['Язык системы',esc((navigator.languages||[navigator.language]).join(', '))],['ОС и браузер',`${os} · ${br}`],
   ['Сенсорный экран',navigator.maxTouchPoints>0?`Да (${navigator.maxTouchPoints} касаний)`:'Нет'],['Тип сети',cn?`${cn.effectiveType||'?'}${cn.type?' / '+cn.type:''}, ${cn.downlink||'?'} Мбит/с, RTT ${cn.rtt??'?'} мс`:'API недоступен'],
   ['Do Not Track',dnt?'Включён':'Выключен'],['WebGL Renderer',esc(gl)],['Canvas-отпечаток',`<code>${ch}</code>`]];
  $('#fp').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');return mis}
@@ -220,12 +234,19 @@ async function runMain(){
  const tip=cf.ip||S.ip4||S.ip6||'';S.tip=tip;
  const v6=(tip||'').includes(':')||!!S.ip6;$('#v6').hidden=!v6;
  $('#tip').innerHTML=tip?ipT(tip):bd('Не определён','bad');
- GD={};const G=tip?await geo(tip):null;if(G&&!G.cc&&cf.loc&&tip===cf.ip)G.cc=cf.loc;S.G=G;
+ GD={};const G=tip?await geo(tip):null;
+ if(G){const cfCc=(cf.loc&&tip===cf.ip)?cf.loc.toUpperCase():'';const vs=[G.ccA,G.ccB,cfCc].filter(Boolean).map(x=>x.toUpperCase()),cnt={};vs.forEach(x=>cnt[x]=(cnt[x]||0)+1);const maj=Object.entries(cnt).find(([,n])=>n>=2)?.[0];if(maj){G.cc=maj;if(maj===G.ccB?.toUpperCase()&&G.countryB)G.country=G.countryB;else if(maj===G.ccA?.toUpperCase()&&G.countryA)G.country=G.countryA}else if(!G.cc&&cfCc)G.cc=cfCc}
+ S.G=G;
  $('#tfl').textContent=G?`${FLAG(G.cc)} ${G.country}`:'';
  const pr=$('#pr'),dg=Object.entries(GD).map(([k,v])=>`${k}: ${v}`).join('; ');
- if(G){const net=G.dc?'Дата-центр':G.mob?'Мобильный':'Резидентский';S.net=net;
-  pr.innerHTML=[['Страна и регион',esc(G.country+(G.region?', '+G.region:''))],['Город',esc(G.city||'—')],['Тип сети',net],['ASN',esc(G.asn?('AS'+String(G.asn).replace(/^AS/i,'')):'—')],['Провайдер (ISP)',esc(G.isp||'—')],
-   ['Источники',`${bd('ipapi.is',G.okA?'ok':'bad')} ${bd('proxycheck.io',G.okB?'ok':'bad')}${G.fbk?' '+bd(G.fbk+' (резерв)','wn'):''}${dg?`<div class="mu" style="font-size:12px;margin-top:4px">${esc(dg)}</div>`:''}`]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}
+ const TY_RU={vpn:'VPN',hosting:'Хостинг',residential:'Резидентский',business:'Бизнес',wireless:'Мобильный'};
+ if(G){const net=(G.ty&&TY_RU[G.ty.toLowerCase()])||(G.dc?'Дата-центр':G.hh?'Похоже на хостинг*':G.mob?'Мобильный':'Резидентский');S.net=net;
+  const diff=geoDiff(G);
+  const pRows=[['Страна и регион',esc(G.country+(G.region?', '+G.region:''))],['Город',esc(G.city||'—')]];
+  if(diff)pRows.push(['Источники расходятся',`ipapi.is: ${esc(G.cityA||'—')}${G.tzA?' ('+esc(G.tzA)+')':''}; proxycheck.io: ${esc(G.cityB||'—')}${G.tzB?' ('+esc(G.tzB)+')':''}`,'warn']);
+  pRows.push(['Тип сети',esc(net)],['ASN',esc(G.asn?('AS'+String(G.asn).replace(/^AS/i,'')):'—')],['Провайдер (ISP)',esc(G.isp||'—')],
+   ['Источники',`${bd('ipapi.is',G.okA?'ok':'bad')} ${bd('proxycheck.io',G.okB?'ok':'bad')}${G.fbk?' '+bd(G.fbk+' (резерв)','wn'):''}${dg?`<div class="mu" style="font-size:12px;margin-top:4px">${esc(dg)}</div>`:''}`]);
+  pr.innerHTML=pRows.map(r=>`<tr${r[2]?` class="${r[2]}"`:''}><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}
  else pr.innerHTML=`<tr><td colspan="2">Не удалось получить данные ни от одного источника.<div class="mu" style="margin:6px 0">${esc(dg||'нет ответа')}</div><div class="mu" style="margin-bottom:8px">Возможные причины: лимит запросов у бесплатных API (часто на общем IP VPN), блокировщик рекламы или антивирус, ограничения сети.${cf.loc?' Страна по Cloudflare: '+esc(cf.loc)+'.':''}</div><button onclick="run()">Повторить</button></td></tr>`;
  renderSec(G);
  const [mis,rt]=await Promise.all([fingerprint(G).catch(()=>tzMis(G)),rP]);
@@ -237,9 +258,13 @@ async function runMain(){
   (S.leak?'<p class="mu">Через WebRTC виден IP, отличный от основного — трафик UDP обходит ваш VPN/прокси.</p>':'');
  /* Безопасность */
  /* Оценка */
- let sc=100;const why=[];const pen=(n,t)=>{sc-=n;why.push(`−${n} ${t}`)};
+ let sc=100;const why=[];const pen=(n,t,est)=>{sc-=n;why.push(`−${n} ${t} (${est?'оценочно':'подтверждено'})`)};
  if(!G){sc=40;why.push('нет данных об IP')}else{
-  if(UNS.has(G.cc))pen(45,'регион не поддерживается');if(G.dc)pen(30,'дата-центр/хостинг');if(G.vpn)pen(15,'VPN');if(G.proxy)pen(20,'прокси');if(G.tor)pen(40,'Tor');if(G.risk>=66)pen(15,'высокий риск-скор proxycheck.io');else if(G.risk>=34)pen(7,'средний риск-скор proxycheck.io');if(G.abuse)pen(15,'IP в списках злоупотреблений');if(mis)pen(10,'часовой пояс не совпадает')}
+  if(UNS.has(G.cc))pen(45,'регион не поддерживается');
+  if(!G.vpn){if(G.dc)pen(30,'дата-центр/хостинг');else if(G.hh)pen(15,'хостинг по названию провайдера',true)}
+  if(G.vpn)pen(15,'VPN');if(G.proxy)pen(20,'прокси');if(G.tor)pen(40,'Tor');
+  if(G.risk>=66)pen(15,'высокий риск-скор proxycheck.io');else if(G.risk>=34)pen(7,'средний риск-скор proxycheck.io');
+  if(G.abuse)pen(15,'IP в списках злоупотреблений');if(mis)pen(10,'часовой пояс не совпадает')}
  if(S.leak)pen(15,'утечка WebRTC');if(v6)pen(5,'IPv6');
  sc=Math.max(0,Math.min(100,sc));S.sc=sc;
  $('#sn').textContent=sc;$('#sm').style.left=Math.max(2,Math.min(98,sc))+'%';
@@ -252,7 +277,7 @@ async function runMain(){
  /* DNS (дольше всех) */
  $('#dns').innerHTML='<span class="mu">Проверяем DNS-резолверы…</span>';
  try{const d=await dnsT();if(!d.length)throw 0;
-  const cc=(G?.country||'').toLowerCase(),odd=d.filter(x=>cc&&!String(x.country_name||x.country||'').toLowerCase().includes(cc)&&String(x.country||'').toUpperCase()!==G?.cc);
+  const cc=(G?.country||'').toLowerCase(),odd=d.filter(x=>cc&&!String(x.country_name||x.country||'').toLowerCase().includes(cc)&&String(x.country_name||x.country||'').toUpperCase()!==G?.cc);
   $('#dns').innerHTML=`<div class="row"><span>Статус</span>${odd.length?bd('Возможна утечка','wn'):bd('Безопасно','ok')}</div>`+d.slice(0,6).map(x=>`<div class="row"><span>${ipT(x.ip)}</span><span class="mu">${esc(x.country_name||x.country||'')} ${esc(x.asn||'')}</span></div>`).join('')+(odd.length?'<p class="mu">Резолверы находятся не в стране вашего IP — запросы могут уходить через провайдера.</p>':'')}
  catch(_){$('#dns').innerHTML=bd('Не удалось проверить (сервис недоступен)','n')}
  btn.disabled=false;btn.textContent='Обновить'}
