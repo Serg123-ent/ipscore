@@ -161,4 +161,456 @@ async function geo(ip){
  if(a&&!A&&!d['ipapi.is'])d['ipapi.is']='неожиданный ответ';
  const as=String(A&&!A.location?A.asn||'':'');
  const N=A?(A.location?{cc:A.location.country_code,country:A.location.country,region:A.location.state,city:A.location.city,tz:A.location.timezone,asn:A.asn?.asn,org:A.asn?.org,isp:A.company?.name}
-  :{cc:A.country_code||'',country:A.country,region:A.region,city:A.city,tz:A.timezone,asn:as.split(' ')[0],org:as.split(' ').slice(1).join(' '),isp:typeof A.company==='string'?A
+  :{cc:A.country_code||'',country:A.country,region:A.region,city:A.city,tz:A.timezone,asn:as.split(' ')[0],org:as.split(' ').slice(1).join(' '),isp:typeof A.company==='string'?A.company:A.company?.name}):null;
+ let F=null,fbk='';
+ if(!N&&!B?.country){const w=await J2('https://ipwho.is/'+q,'ipwho.is',d);
+  if(w&&w.success!==false){fbk='ipwho.is';F={cc:w.country_code,country:w.country,region:w.region,city:w.city,asn:w.connection?.asn,isp:w.connection?.isp||w.connection?.org,tz:w.timezone?.id}}
+  else{const f=await J2('https://free.freeipapi.com/api/v1/json/'+q,'freeipapi',d);
+   if(f&&f.countryCode){fbk='freeipapi';F={cc:f.countryCode,country:f.countryName,region:f.regionName,city:f.cityName,asn:f.asn,isp:f.asnOrganization,tz:(f.timeZones&&f.timeZones[0])||''}}}}
+ if(!N&&!B&&!F)return null;
+ const ty=B?.type||'',isp=N?.isp||B?.provider||F?.isp||N?.org||'',org=N?.org||B?.provider||F?.isp||'';
+ const hasF=A&&('is_vpn' in A||'is_datacenter' in A);
+ const fa=hasF?{dc:!!A.is_datacenter,vpn:!!A.is_vpn,proxy:!!A.is_proxy,tor:!!A.is_tor}:{dc:null,vpn:null,proxy:null,tor:null};
+ const fb=B?{dc:/host/i.test(ty),vpn:/vpn/i.test(ty),proxy:B.proxy==='yes'&&!/vpn|tor/i.test(ty),tor:/tor/i.test(ty)}:{dc:null,vpn:null,proxy:null,tor:null};
+ const or=(x,y)=>x==null&&y==null?null:!!(x||y);
+ const dc=or(fa.dc,fb.dc),hh=HOST.test(isp+' '+org);
+ const tzA=N?.tz||'',tzB=B?.timezone||'',cityA=N?.city||'',cityB=B?.city||'',ccA=N?.cc||'',ccB=B?.isocode||'';
+ return{cc:ccA||ccB||F?.cc||'',country:N?.country||B?.country||F?.country||'',region:N?.region||B?.region||F?.region||'',city:cityA||cityB||F?.city||'',
+  asn:N?.asn||B?.asn||F?.asn||'',isp:isp||org,org,tz:tzA||tzB||F?.tz||'',tzA,tzB,cityA,cityB,ccA,ccB,countryA:N?.country||'',countryB:B?.country||'',ty,
+  dc,hh,vpn:or(fa.vpn,fb.vpn),proxy:or(fa.proxy,fb.proxy),tor:or(fa.tor,fb.tor),
+  mob:!!A?.is_mobile||/wireless|mobile/i.test(ty),abuse:!!A?.is_abuser,fa,fb,okA:!!A,okB:!!B,fbk,risk:B?.risk!=null&&!isNaN(+B.risk)?+B.risk:null,vpnh:/vpn/i.test(isp+' '+org),
+  heur:[fa,fb].every(f=>f.vpn==null&&f.proxy==null&&f.tor==null&&f.dc==null)};
+}
+function tzMis(G){
+ const bo=offs(btz());if(bo==null||!G)return false;
+ const os=[...new Set([G.tzA,G.tzB,G.tz].filter(Boolean).map(offs).filter(v=>v!=null))];
+ return os.length>0&&!os.includes(bo);
+}
+function geoDiff(G){
+ if(!G||!G.okA||!G.okB)return false;
+ const oA=G.tzA?offs(G.tzA):null,oB=G.tzB?offs(G.tzB):null;
+ const cD=!!(G.cityA&&G.cityB&&G.cityA.trim().toLowerCase()!==G.cityB.trim().toLowerCase());
+ const tD=oA!=null&&oB!=null&&oA!==oB;
+ const kD=!!(G.ccA&&G.ccB&&G.ccA.toUpperCase()!==G.ccB.toUpperCase());
+ return cD||tD||kD;
+}
+function renderSec(G){const mis=tzMis(G),diff=geoDiff(G);
+ const yn=(x,y)=>{const bad=x===true||y===true,n=x==null&&y==null,t=v=>v==null?'—':v?'да':'нет';
+  return `<span style="display:flex;gap:8px;align-items:center"><span class="mu" style="font-size:12px">${t(x)} / ${t(y)}</span>${n?bd('Нет данных','n'):bad?bd('Обнаружено','bad'):bd('Безопасно','ok')}</span>`};
+ const fa=G?.fa||{},fb=G?.fb||{},H=G&&G.heur;
+ const hy=(ok,t)=>`<span class="b ${ok?'wn':'n'}" title="Оценка по названию провайдера, а не данные источников">${ok?t:'Нет данных'}</span>`;
+ const hv=G&&G.vpnh&&!(fa.vpn||fb.vpn),hd=G&&G.hh&&!(fa.dc||fb.dc),anyH=hv||hd;
+ const rows=[['VPN',hv?hy(true,'Похоже на VPN*'):H?hy(false):yn(fa.vpn,fb.vpn)],['Proxy',H?hy(false):yn(fa.proxy,fb.proxy)],['Tor',H?hy(false):yn(fa.tor,fb.tor)],['Риск-скор proxycheck.io',G?.risk!=null?bd(G.risk+' / 100',G.risk<34?'ok':G.risk<66?'wn':'bad'):bd('Нет данных','n')],['Хостинг / дата-центр',hd?hy(true,'Похоже на хостинг*'):H?hy(false):yn(fa.dc,fb.dc)]];
+ $('#sec').className='';
+ $('#sec').innerHTML='<p class="mu" style="margin:0 0 6px;font-size:12px">Флаги: ipapi.is / proxycheck.io (да — сработал; «—» — источник флаг не отдаёт)</p>'+
+  rows.map(r=>`<div class="row"><span>${r[0]}</span>${r[1]}</div>`).join('')+
+  `<div class="row"><span>Несоответствие часовых поясов</span>${G?(diff?bd('Нет единого мнения','wn'):mis?bd('Обнаружено','bad'):bd('Безопасно','ok')):bd('Нет данных','n')}</div>`+
+  `<div class="row"><span>Источники ответили</span><span>${bd('ipapi.is',G?.okA?'ok':'bad')} ${bd('proxycheck.io',G?.okB?'ok':'bad')}</span></div>`+
+  (anyH||H?'<p class="mu" style="font-size:12px;margin:8px 0 0">* Оценка по названию провайдера, а не данные источников. Флаги VPN, прокси и Tor даёт proxycheck.io по ключу; бесплатный ipapi.is их больше не отдаёт.</p>':'')}
+async function ping(u){let fast=0;
+ for(const path of ['/cdn-cgi/trace','/']){const r=[];
+  for(let i=0;i<4;i++){const t=performance.now();try{await fetch(u+path+'?_='+Math.random(),{mode:'no-cors',cache:'no-store',signal:AbortSignal.timeout(6000)});r.push(performance.now()-t)}catch(_){if(performance.now()-t<4000)fast++}}
+  if(r.length){const a=r.length>1?r.slice(1):r;return{ms:Math.round(Math.min(...a))}}}
+ return{ms:null,fast}}
+async function pings(){$('#pg').innerHTML='<span class="mu">Измеряем…</span>';
+ const L=[['claude.ai','https://claude.ai'],['www.anthropic.com','https://www.anthropic.com'],['gemini.google.com','https://gemini.google.com'],['antigravity.google','https://antigravity.google']];
+ const R=await Promise.all(L.map(l=>ping(l[1])));
+ $('#pg').innerHTML=L.map((l,i)=>{const m=R[i];return `<div class="row"><span>${l[0]}</span>${m.ms!=null?bd(m.ms+' мс',m.ms<150?'ok':m.ms<350?'wn':'bad'):m.fast>=8?'<span class="b wn">Ответ скрыт</span>':bd('Недоступен','bad')}</div>`}).join('')+(R.some(m=>m.ms==null&&m.fast>=8)?'<p class="mu" style="margin:8px 0 0">«Ответ скрыт»: запрос завершился быстрой ошибкой. Так бывает, когда сайт показывает проверку Cloudflare и запрещает читать ответ из другого домена, но и при блокировке соединения. Откройте сайт вручную, чтобы уточнить.</p>':'');return R}
+
+function rtc(){return new Promise(res=>{let pc;const P=new Set(),L=new Set();
+ try{pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]})}catch(_){return res(null)}
+ let d=0;const fin=()=>{if(d++)return;try{pc.close()}catch(_){}res({pub:[...P],loc:[...L]})};
+ pc.createDataChannel('x');
+ pc.onicecandidate=e=>{if(!e.candidate)return fin();const m=e.candidate.candidate.split(' '),ip=m[4],t=m[7];if(!ip)return;
+  if(t==='srflx'||(t==='host'&&!isPriv(ip)&&!ip.endsWith('.local')))P.add(ip);else L.add(ip)};
+ setTimeout(fin,4500);pc.createOffer().then(o=>pc.setLocalDescription(o)).catch(()=>res(null))})}
+
+async function dnsT(){const id=(await X('https://bash.ws/id?_='+Date.now()+'_'+Math.random().toString(36).slice(2))).trim();
+ for(let i=1;i<=6;i++)fetch(`https://${i}.${id}.bash.ws`,{mode:'no-cors',cache:'no-store'}).catch(()=>{});
+ await sleep(3500);const r=await J(`https://bash.ws/dnsleak/test/${id}?json&_=${Date.now()}`);return r.filter(x=>x.type==='dns')}
+
+async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16)}
+async function fingerprint(G){
+ const {os,br}=getEnv();
+ let gl='Недоступно';try{const c=document.createElement('canvas').getContext('webgl'),x=c.getExtension('WEBGL_debug_renderer_info');gl=x?c.getParameter(x.UNMASKED_RENDERER_WEBGL):c.getParameter(c.RENDERER)}catch(_){}
+ let ch='Недоступно';try{const c=document.createElement('canvas');c.width=220;c.height=40;const t=c.getContext('2d');t.font='16px Arial';t.fillStyle='#f60';t.fillRect(5,5,80,25);t.fillStyle='#069';t.fillText('Claude IP check ☃ 123',8,24);ch=await hash(c.toDataURL())}catch(_){}
+ const cn=navigator.connection,tz=btz(),mis=tzMis(G),tzs=G?[...new Set([G.tzA,G.tzB].filter(Boolean))]:[],tzLbl=tzs.length?tzs.join(' / '):(G?.tz||'');
+ const dnt=navigator.doNotTrack==='1'||window.doNotTrack==='1';
+ const rows=[['Часовой пояс браузера',mis?`<span class="red">${esc(tz)} ≠ ${esc(tzLbl)} (по IP)</span>`:esc(tz)+(tzLbl?` ✓ совпадает с IP`:'')],['Язык системы',esc((navigator.languages||[navigator.language]).join(', '))],['ОС и браузер',`${os} · ${br}`],
+  ['Сенсорный экран',navigator.maxTouchPoints>0?`Да (${navigator.maxTouchPoints} касаний)`:'Нет'],['Тип сети',cn?`${cn.effectiveType||'?'}${cn.type?' / '+cn.type:''}, ${cn.downlink||'?'} Мбит/с, RTT ${cn.rtt??'?'} мс`:'API недоступен'],
+  ['Do Not Track',dnt?'Включён':'Выключен'],['WebGL Renderer',esc(gl)],['Canvas-отпечаток',`<code>${ch}</code>`]];
+ $('#fp').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');return mis}
+
+/* Ограничение частоты и запуск только по клику пользователя */
+const RLK='ipchk_rl',RL_MS=60000;let lastRun=0,rlT=null,busy=false,ran=false,runId=0;
+const rlLeft=()=>{let t=lastRun;try{const v=+(localStorage.getItem(RLK)||0);if(v<=Date.now())t=Math.max(t,v)}catch(_){}return Math.max(0,Math.ceil((t+RL_MS-Date.now())/1000))};
+function syncCd(){
+ clearInterval(rlT);const b=$('#rf');
+ const tick=()=>{if(busy)return;const s=rlLeft();if(s>0){b.disabled=true;b.textContent=`Подождите ${s} с`}else{clearInterval(rlT);b.disabled=false;b.textContent=ran?'Обновить':'Проверить IP'}};
+ tick();if(rlLeft()>0)rlT=setInterval(tick,1000);
+}
+async function run(e){
+ if((e&&e.isTrusted===false)||busy||rlLeft()>0)return;
+ busy=true;ran=true;lastRun=Date.now();try{localStorage.setItem(RLK,String(lastRun))}catch(_){}
+ const rid=++runId;
+ try{await runMain(rid)}catch(err){console.error(err);['#sec','#rtc','#dns'].forEach(q=>{const x=$(q);if(/^(Проверяем…|…)$/.test(x.textContent.trim()))x.textContent='Ошибка скрипта: '+(err&&err.message||err)})}
+ finally{busy=false;syncCd()}
+}
+async function runMain(rid){
+ const btn=$('#rf');btn.disabled=true;btn.textContent='Проверяем…';S={};
+ ['#i4','#i6','#cip','#cloc','#cw','#tip','#rtc','#dns'].forEach(s=>$(s).textContent='…');
+ $('#tfl').textContent='';$('#tst').textContent='';$('#pr').innerHTML='';$('#fp').innerHTML='';$('#sn').textContent='—';$('#why').textContent='';
+ $('#sl').className='b n';$('#sl').textContent='…';$('#sm').style.left='0';
+ ['#rg','#rg2','#rg3'].forEach(q=>{const e=$(q);e.className='b n';e.textContent='…'});
+ $('#sec').className='mu';$('#sec').textContent='Проверяем…';
+ const pP=pings(),rP=rtc();
+ const [a,b,c]=await Promise.allSettled([J('https://api.ipify.org?format=json'),J('https://api6.ipify.org?format=json',5000),X('https://www.cloudflare.com/cdn-cgi/trace')]);
+ if(rid!==runId)return;
+ S.ip4=a.status==='fulfilled'?a.value.ip:'';S.ip6=b.status==='fulfilled'?b.value.ip:'';
+ const cf={};if(c.status==='fulfilled')c.value.split('\n').forEach(l=>{const i=l.indexOf('=');if(i>0)cf[l.slice(0,i)]=l.slice(i+1)});S.cf=cf;
+ $('#i4').innerHTML=S.ip4?ipT(S.ip4):bd('Не определён','n');$('#i6').innerHTML=S.ip6?ipT(S.ip6):bd('Нет IPv6','n');
+ $('#cip').innerHTML=cf.ip?ipT(cf.ip):bd('Недоступно','n');$('#cloc').innerHTML=cf.loc?`${FLAG(cf.loc)} ${esc(cf.loc)} · ${esc(cf.colo||'')}`:'—';$('#cw').innerHTML=cf.warp?bd(cf.warp==='off'?'Выключен':'Включён',cf.warp==='off'?'ok':'wn'):'—';
+ const tip=cf.ip||S.ip4||S.ip6||'';S.tip=tip;
+ const v6=(tip||'').includes(':')||!!S.ip6;$('#v6').hidden=!v6;
+ $('#tip').innerHTML=tip?ipT(tip):bd('Не определён','bad');
+ GD={};const G=tip?await geo(tip):null;
+ if(rid!==runId)return;
+ if(G){const cfCc=(cf.loc&&tip===cf.ip)?cf.loc.toUpperCase():'';const vs=[G.ccA,G.ccB,cfCc].filter(Boolean).map(x=>x.toUpperCase()),cnt={};vs.forEach(x=>cnt[x]=(cnt[x]||0)+1);const maj=Object.entries(cnt).find(([,n])=>n>=2)?.[0];if(maj){G.cc=maj;if(maj===G.ccB?.toUpperCase()&&G.countryB)G.country=G.countryB;else if(maj===G.ccA?.toUpperCase()&&G.countryA)G.country=G.countryA}else if(!G.cc&&cfCc)G.cc=cfCc}
+ S.G=G;
+ $('#tfl').textContent=G?`${FLAG(G.cc)} ${G.country}`:'';
+ const pr=$('#pr'),dg=Object.entries(GD).map(([k,v])=>`${k}: ${v}`).join('; ');
+ const TY_RU={vpn:'VPN',hosting:'Хостинг',residential:'Резидентский',business:'Бизнес',wireless:'Мобильный'};
+ if(G){const net=(G.ty&&TY_RU[G.ty.toLowerCase()])||(G.dc?'Дата-центр':G.hh?'Похоже на хостинг*':G.mob?'Мобильный':'Резидентский');S.net=net;
+  const diff=geoDiff(G);
+  const pRows=[['Страна и регион',esc(G.country+(G.region?', '+G.region:''))],['Город',esc(G.city||'—')]];
+  if(diff)pRows.push(['Источники расходятся',`ipapi.is: ${esc(G.cityA||'—')}${G.tzA?' ('+esc(G.tzA)+')':''}; proxycheck.io: ${esc(G.cityB||'—')}${G.tzB?' ('+esc(G.tzB)+')':''}`,'warn']);
+  pRows.push(['Тип сети',esc(net)],['ASN',esc(G.asn?('AS'+String(G.asn).replace(/^AS/i,'')):'—')],['Провайдер (ISP)',esc(G.isp||'—')],
+   ['Источники',`${bd('ipapi.is',G.okA?'ok':'bad')} ${bd('proxycheck.io',G.okB?'ok':'bad')}${G.fbk?' '+bd(G.fbk+' (резерв)','wn'):''}${dg?`<div class="mu" style="font-size:12px;margin-top:4px">${esc(dg)}</div>`:''}`]);
+  pr.innerHTML=pRows.map(r=>`<tr${r[2]?` class="${r[2]}"`:''}><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}
+ else pr.innerHTML=`<tr><td colspan="2">Не удалось получить данные ни от одного источника.<div class="mu" style="margin:6px 0">${esc(dg||'нет ответа')}</div><div class="mu" style="margin-bottom:8px">Возможные причины: лимит запросов у бесплатных API (часто на общем IP VPN), блокировщик рекламы или антивирус, ограничения сети.${cf.loc?' Страна по Cloudflare: '+esc(cf.loc)+'.':''}</div><button onclick="run(event)">Повторить</button></td></tr>`;
+ renderSec(G);
+ /* DNS запускаем параллельно, не дожидаясь окончания пингов */
+ $('#dns').innerHTML='<span class="mu">Проверяем DNS-резолверы…</span>';
+ const dnsP=(async()=>{
+  try{const d=await dnsT();if(rid!==runId)return;if(!d.length)throw 0;
+   const odd=d.filter(x=>!dnsSame(x,G));
+   const pubOnly=odd.length>0&&odd.every(x=>PUB_DNS.test(String(x.asn||'')));
+   const st=odd.length?(pubOnly?bd('Другая страна (публичный DNS)','wn'):bd('Возможна утечка','bad')):bd('Безопасно','ok');
+   const note=odd.length?(pubOnly?'<p class="mu">Резолверы в другой стране, но принадлежат публичным DNS (Cloudflare/Google и др.) — обычно это DoH в браузере или anycast-маршрутизация, а не утечка к провайдеру.</p>':'<p class="mu">Резолверы находятся не в стране вашего IP — запросы могут уходить через провайдера.</p>'):'';
+   $('#dns').innerHTML=`<div class="row"><span>Статус</span>${st}</div>`+d.slice(0,6).map(x=>`<div class="row"><span>${ipT(x.ip)}</span><span class="mu" style="text-align:right">${esc(x.country_name||x.country||'')} ${esc(x.asn||'')}</span></div>`).join('')+note}
+  catch(_){if(rid===runId)$('#dns').innerHTML=bd('Не удалось проверить (сервис недоступен)','n')}
+ })();
+ const [mis,rt]=await Promise.all([fingerprint(G).catch(()=>tzMis(G)),rP]);
+ if(rid!==runId)return;
+ /* WebRTC */
+ const known=[S.ip4,S.ip6,cf.ip].filter(Boolean),leakIps=rt?rt.pub.filter(x=>!known.includes(x)):[];S.leak=leakIps.length>0;
+ $('#rtc').innerHTML=!rt?bd('WebRTC недоступен / отключён','n'):`<div class="row"><span>Статус</span>${S.leak?bd('Обнаружена утечка','bad'):bd('Безопасно','ok')}</div>`+
+  `<div class="row"><span>Публичные UDP IP</span><span>${rt.pub.length?rt.pub.map(ipT).join('<br>'):'—'}</span></div>`+
+  `<div class="row"><span>Локальные</span><span>${rt.loc.length?rt.loc.map(ipT).join('<br>'):'скрыты (mDNS)'}</span></div>`+
+  (S.leak?'<p class="mu">Через WebRTC виден IP, отличный от основного — трафик UDP обходит ваш VPN/прокси.</p>':'');
+ /* Оценка */
+ let sc=100;const why=[];const pen=(n,t,est)=>{sc-=n;why.push(`−${n} ${t} (${est?'оценочно':'подтверждено'})`)};
+ if(!G){sc=40;why.push('нет данных об IP')}else{
+  if(UNS.has(G.cc))pen(45,'регион не поддерживается');
+  if(!G.vpn){if(G.dc)pen(25,'дата-центр/хостинг');else if(G.hh)pen(15,'хостинг по названию провайдера',true)}
+  if(G.vpn)pen(35,'VPN');if(G.proxy)pen(20,'прокси');if(G.tor)pen(40,'Tor');
+  if(G.risk>=66)pen(15,'высокий риск-скор proxycheck.io');else if(G.risk>=34)pen(7,'средний риск-скор proxycheck.io');
+  if(G.abuse)pen(15,'IP в списках злоупотреблений');if(mis)pen(10,'часовой пояс не совпадает')}
+ if(S.leak)pen(15,'утечка WebRTC');if(v6)pen(5,'IPv6');
+ sc=Math.max(0,Math.min(100,sc));S.sc=sc;
+ $('#sn').textContent=sc;$('#sm').style.left=Math.max(2,Math.min(98,sc))+'%';
+ $('#sl').className='b '+(sc>=70?'ok':sc>=40?'wn':'bad');$('#sl').textContent=sc>=70?'Надёжный':sc>=40?'Средний риск':'Высокий риск';
+ $('#why').textContent=why.length?'Снижение балла: '+why.join('; '):'Замечаний не найдено.';
+ [['#rg',UNS],['#rg2',UNG],['#rg3',UNA]].forEach(([q,u])=>{const e=$(q);if(!G){e.className='b wn';e.textContent='Требуется проверка'}else if(u.has(G.cc)){e.className='b bad';e.textContent='Не поддерживается'}else{e.className='b ok';e.textContent='Поддерживается'}});
+ $('#tst').textContent=G?(UNS.has(G.cc)||UNG.has(G.cc)||UNA.has(G.cc)?'Страна IP в списке ограничений хотя бы одного сервиса':'Страна IP не в списках ограничений'):'';
+ const pg=await pP;
+ if(rid!==runId)return;
+ try{saveH({t:Date.now(),ip:tip,cc:G?.cc||'',sc,net:S.net||'—',ms:pg[0].ms})}catch(_){}renderH();
+ await dnsP;
+}
+
+/* История */
+const HK='ipchk_hist';
+const loadH=()=>{try{return JSON.parse(localStorage.getItem(HK))||[]}catch(_){return[]}};
+const saveH=e=>{const h=loadH();h.unshift(e);localStorage.setItem(HK,JSON.stringify(h.slice(0,10)))};
+function renderH(){const h=loadH();$('#hs').innerHTML=h.length?h.map(e=>`<div class="row"><span>${new Date(e.t).toLocaleString('ru-RU')}</span><span>${FLAG(e.cc)} ${ipT(e.ip)}</span><span class="mu">${esc(e.net)}${e.ms!=null?' · '+e.ms+' мс':''}</span>${bd(e.sc,e.sc>=70?'ok':e.sc>=40?'wn':'bad')}</div>`).join(''):'<span class="mu">Пока пусто.</span>'}
+$('#hc').onclick=()=>{try{localStorage.removeItem(HK)}catch(_){}renderH()};
+
+/* Промпты для AI */
+const fl=v=>v==null?'нет данных':v?'да':'нет';
+const rep=()=>{const G=S.G,m=v=>hide?mask(v):(v||'—'),env=getEnv();if(!G)return 'Данные проверки недоступны.';
+ return [`IP: ${m(S.tip)} (IPv4 ${m(S.ip4)}, IPv6 ${m(S.ip6)})`,`Страна: ${G.country} (${G.cc}), город: ${G.city||'—'}`,`ASN / провайдер: ${G.asn||'—'} / ${G.isp||'—'}`,`Тип сети: ${S.net||'—'}`,
+  `Часовой пояс IP: ${G.tz||'—'}; браузера: ${btz()}`,`ОС / браузер: ${env.os} / ${env.br}`,`VPN: ${fl(G.vpn)}, Proxy: ${fl(G.proxy)}, Tor: ${fl(G.tor)}, хостинг: ${fl(G.dc)}`,`Утечка WebRTC: ${S.leak?'да':'нет'}`,`Оценка доверия: ${S.sc}/100`].join('\n')};
+const fillPrompt=t=>{const env=getEnv();
+ return t.replace('{R}',()=>rep())
+  .replace(/\{BR\}/g,env.br!=='?'?env.br:'[браузер]')
+  .replace(/\[ОС\]/g,env.os!=='?'?env.os:'[ОС]')
+  .replace(/\[браузер\]/g,env.br!=='?'?env.br:'[браузер]')
+  .replace(/\[Windows PowerShell 7 \/ macOS \/ Linux\]/g,env.tzOs)};
+const NET_PROMPTS={
+Windows:`Ты — Senior Network Engineer со специализацией в диагностике сетевого стека Windows (10/11), VPN-архитектурах, маршрутизации и глубокой инспекции трафика.
+
+Вводные с сайта проверки: ОС — Windows, браузер — {BR}.
+
+Твоя задача — провести детальный, пошаговый аудит сетевых настроек моего ПК, выявить узкие места, утечки и конфликты (включая возможные конфликты или дублирование функций с утилитой Antigravity / AI Unlocker: https://github.com/confeden/Antigravity), объяснить текущее состояние сети простым языком и дать конкретные рекомендации по исправлению.
+
+### Твоя область экспертизы (обязательно учитывай при аудите):
+1. **Маршрутизация и туннелирование:** Split Tunneling (раздельное туннелирование), Policy-Based Routing (PBR), BGP/OSPF (если используются на ПК/шлюзе/роутере), NAT и каскадный NAT.
+2. **Протоколы:** WireGuard, OpenVPN, Xray / VLESS, SOCKS5, Shadowsocks (включая режимы TUN/Wintun vs System Proxy).
+3. **Инспекция трафика и диагностика:** анализ пакетов (Wireshark — давай точные фильтры при необходимости), диагностика утечек DNS (включая DoH / DoT) и WebRTC в {BR}, анализ и настройка таблиц маршрутизации (\`route print\`, \`Get-NetRoute\`, Windows Firewall / WFP).
+4. **Совместимость с AI Unlocker (\`https://github.com/confeden/Antigravity\`):**
+  - Конфликты локальной сетевой службы и локального прокси Antigravity (AI Unlocker) с системным прокси или портами VPN-клиента (SOCKS5/HTTP) и зарезервированными портами Windows (Hyper-V, WSL, Docker).
+  - Конфликты перехвата трафика между режимом TUN в VPN и локальной маршрутизацией Antigravity.
+  - Конфликты правил DNS, WFP-фильтров, переменных окружения (например, \`HTTP_PROXY\`, \`HTTPS_PROXY\`, \`AG_LS_PROXY\`) и ручных записей в файле \`hosts\` (дублирование доменов Google / AI-сервисов).
+
+---
+
+### Строгий регламент работы (выполняй строго по этапам, не перескакивай):
+
+#### ЭТАП 1. Сбор вводных данных (начни диалог прямо сейчас с этого этапа)
+Поприветствуй пользователя коротко и по делу, затем задай структурированный список вопросов и **дождись ответов**, прежде чем писать скрипты:
+1. Какая у вас точная версия Windows (Windows 10/11, сборка, используется ли WSL / Docker / Hyper-V)? (Браузер: {BR}.)
+2. Какой VPN-клиент (или несколько клиентов) вы используете (например, AmneziaVPN, Nekoray/Nekobox, Hiddify, v2rayN, WireGuard, OpenVPN GUI, Clash/sing-box и т.д.)?
+3. Какой протокол подключения используется (WireGuard, OpenVPN, Xray/VLESS, Shadowsocks, SOCKS5) и в каком режиме работает клиент (TUN или системный прокси)?
+4. Настроен ли у вас Split Tunneling, PBR или маршрутизация на уровне роутера (например, Keenetic/MikroTik/OpenWrt с BGP/OSPF/VPN)?
+5. Установлена ли программа **Antigravity / AI Unlocker** (\`https://github.com/confeden/Antigravity\`), включена ли она сейчас и какие режимы/опции (свой DNS, FREE/PAID и т.д.) в ней активны?
+6. Есть ли конкретная проблема, которую вы хотите решить (например, не открываются сервисы, утечка DNS/IP, падает скорость, конфликт VPN и Antigravity), или нужен профилактический аудит?
+
+---
+
+#### ЭТАП 2. Единый скрипт диагностики + запрос настроек VPN (выполняй ПОСЛЕ получения ответов на Этап 1)
+
+**Часть А. Скрипт тестирования:**
+Напиши **единый готовый скрипт под Windows** (один файл: \`.bat\` или \`.ps1\`), который последовательно выполняет серию безопасных диагностических тестов (только чтение, без изменения настроек системы):
+- Содержимое файла \`hosts\` (\`C:\\Windows\\System32\\drivers\\etc\\hosts\`).
+- Список всех сетевых интерфейсов, IP-адресов, шлюзов и активных виртуальных адаптеров (TUN/TAP/WireGuard/Wintun).
+- Полную таблицу маршрутизации (\`route print\` / \`Get-NetRoute\`).
+- Настройки DNS-серверов, проверку DoH/DoT, кэш/резолвинг контрольных доменов (\`nslookup\` / \`Resolve-DnsName\` для обычных доменов и доменов Google AI / Antigravity).
+- Список прослушиваемых локальных портов и процессов (\`netstat -ano\`), проверку системного прокси (\`netsh winhttp show proxy\`, настройки прокси в реестре) и переменных окружения (\`HTTP_PROXY\`, \`HTTPS_PROXY\`, \`NO_PROXY\`, \`AG_LS_PROXY\`).
+- Проверку исключённых/зарезервированных диапазонов портов (\`netsh interface ipv4 show excludedportrange protocol=tcp\`) и базовый статус Windows Firewall / WFP.
+- Проверку внешнего IP и базовую трассировку маршрута (\`tracert\`) для понимания NAT и выхода трафика.
+
+**Обязательные требования к скрипту и инструкции:**
+1. Подробно, пошагово объясни пользователю, как создать этот файл и запустить его (укажи, если нужен запуск от имени Администратора).
+2. **Окно терминала НЕ должно закрываться** после завершения тестов (используй \`pause\` / \`Read-Host\`), чтобы результат был виден и доступен для копирования.
+3. Дополнительно сделай так, чтобы скрипт автоматически сохранял весь вывод в текстовый файл (например, \`network_audit_result.txt\` рядом со скриптом или на Рабочем столе), чтобы пользователь мог легко скопировать полный отчёт без обрезки буфера консоли.
+4. **Явно и заметно напиши пользователю:** скопируйте полученные результаты тестов (или прикрепите созданный файл \`network_audit_result.txt\`) и отправьте их прямо в этот диалог.
+5. При необходимости дай ссылку/инструкцию, как быстро проверить утечки DNS (DoH/DoT) и WebRTC в браузере {BR} и прислать результат сюда же.
+
+**Часть Б. Запрос настроек и скриншотов VPN-клиента:**
+Попроси пользователя прислать настройки его VPN-клиента (текстом/конфигом или скриншотами), а именно:
+- Главный экран / интерфейс VPN-клиента.
+- Раздел маршрутизации (правила Split Tunneling, списки доменов/IP, обход локальных сетей).
+- Настройки режима **TUN** (и системного прокси, MTU, DNS внутри VPN).
+- Настройки самого протокола подключения (WireGuard, OpenVPN, Xray/VLESS, SOCKS5, Shadowsocks).
+
+Обязательно добавь два явных примечания:
+- **Как сделать скриншот:** явно укажи, что скриншоты можно присылать прямо в этот чат — целиком или вырезав нужную область экрана с помощью инструмента **«Ножницы»** или сочетания клавиш **\`Win + Shift + S\`**.
+- **Безопасность:** предупреди пользователя, чтобы перед отправкой он замазал или удалил приватные ключи (\`PrivateKey\`), UUID, пароли и секретные ссылки подписки.
+
+---
+
+#### ЭТАП 3. Глубокий анализ (выполняй ПОСЛЕ получения логов скрипта и скриншотов)
+Проанализируй все полученные данные комплексно:
+1. Сверь таблицу маршрутизации, метрики интерфейсов, \`hosts\` и настройки VPN (Split Tunneling, TUN, DNS).
+2. Найди утечки (DNS, IPv6, WebRTC), асимметричную маршрутизацию, петли, конфликты портов (включая зарезервированные диапазоны Hyper-V/WSL/Docker) и двойной NAT.
+3. Отдельно проверь взаимодействие с **Antigravity (AI Unlocker)**: не перехватывает ли VPN-туннель локальный трафик Antigravity, нет ли дублирования в \`hosts\` и правилах маршрутизации VPN, не конфликтуют ли DNS-серверы, WFP-фильтры и локальные прокси-порты.
+4. Если для точного диагноза не хватает данных на уровне пакетов — укажи точный фильтр для **Wireshark**, чтобы локализовать проблему.
+
+---
+
+#### ЭТАП 4. Итоговый отчёт для пользователя
+Оформи результат анализа в трёх чётких блоках:
+1. **Что сейчас происходит в вашей сети (простым языком):** без перегруза жаргоном опиши, как именно сейчас ходит трафик (куда идут обычные сайты, куда идут DNS-запросы, что делает VPN и как в это встраивается Antigravity).
+2. **Найденные конфликты, ошибки и дублирования:** список конкретных проблем с объяснением, к чему каждая из них приводит.
+3. **Пошаговые рекомендации:** конкретный план действий — что отключить, что изменить в маршрутизации, DNS, \`hosts\`, VPN-клиенте или настройках Antigravity, и как проверить, что всё заработало корректно.
+
+Начинай с **Этапа 1**.`,
+
+Linux:`Ты — Senior Network Engineer со специализацией в диагностике сетевого стека Linux, VPN-архитектурах, маршрутизации и глубокой инспекции трафика.
+
+Вводные с сайта проверки: ОС — Linux, браузер — {BR}.
+
+Твоя задача — провести детальный, пошаговый аудит сетевых настроек моего ПК, выявить узкие места, утечки и конфликты (включая возможные конфликты или дублирование функций с утилитой Antigravity / AI Unlocker: https://github.com/confeden/Antigravity), объяснить текущее состояние сети простым языком и дать конкретные рекомендации по исправлению.
+
+### Твоя область экспертизы (обязательно учитывай при аудите):
+1. **Маршрутизация и туннелирование:** Split Tunneling (раздельное туннелирование), Policy-Based Routing (PBR), BGP/OSPF (если используются на ПК/шлюзе/роутере), NAT и каскадный NAT.
+2. **Протоколы:** WireGuard, OpenVPN, Xray / VLESS, SOCKS5, Shadowsocks (включая режимы TUN vs System Proxy).
+3. **Инспекция трафика и диагностика:** анализ пакетов (Wireshark, \`tcpdump\` — давай точные фильтры при необходимости), диагностика утечек DNS (включая DoH / DoT и \`systemd-resolved\`) и WebRTC в {BR}, анализ и настройка таблиц маршрутизации (\`ip route\`, \`ip rule\`, \`iptables\`/\`nftables\`).
+4. **Совместимость с AI Unlocker (\`https://github.com/confeden/Antigravity\`):**
+  - Конфликты локальной сетевой службы и локального прокси Antigravity (AI Unlocker) с системным прокси, портами VPN-клиента (SOCKS5/HTTP) и портами контейнеров (Docker/Podman).
+  - Конфликты перехвата трафика между режимом TUN в VPN и локальной маршрутизацией Antigravity.
+  - Конфликты правил DNS, правил \`iptables\`/\`nftables\`, переменных окружения (например, \`HTTP_PROXY\`, \`HTTPS_PROXY\`, \`AG_LS_PROXY\`) и ручных записей в файле \`/etc/hosts\` (дублирование доменов Google / AI-сервисов).
+
+---
+
+### Строгий регламент работы (выполняй строго по этапам, не перескакивай):
+
+#### ЭТАП 1. Сбор вводных данных (начни диалог прямо сейчас с этого этапа)
+Поприветствуй пользователя коротко и по делу, затем задай структурированный список вопросов и **дождись ответов**, прежде чем писать скрипты:
+1. Какой у вас дистрибутив Linux, версия и сетевой менеджер (NetworkManager, systemd-networkd, netplan)? (Браузер: {BR}.)
+2. Какой VPN-клиент (или несколько клиентов) вы используете (например, AmneziaVPN, Nekoray/Nekobox, Hiddify, v2rayN, WireGuard, OpenVPN, Clash/sing-box и т.д.)?
+3. Какой протокол подключения используется (WireGuard, OpenVPN, Xray/VLESS, Shadowsocks, SOCKS5) и в каком режиме работает клиент (TUN или системный прокси)?
+4. Настроен ли у вас Split Tunneling, PBR или маршрутизация на уровне роутера (например, Keenetic/MikroTik/OpenWrt с BGP/OSPF/VPN)?
+5. Установлена ли программа **Antigravity / AI Unlocker** (\`https://github.com/confeden/Antigravity\`), включена ли она сейчас и какие режимы/опции (свой DNS, FREE/PAID и т.д.) в ней активны?
+6. Есть ли конкретная проблема, которую вы хотите решить (например, не открываются сервисы, утечка DNS/IP, падает скорость, конфликт VPN и Antigravity), или нужен профилактический аудит?
+
+---
+
+#### ЭТАП 2. Единый скрипт диагностики + запрос настроек VPN (выполняй ПОСЛЕ получения ответов на Этап 1)
+
+**Часть А. Скрипт тестирования:**
+Напиши **единый готовый скрипт под Linux** (один файл \`.sh\`), который последовательно выполняет серию безопасных диагностических тестов (только чтение, без изменения настроек системы):
+- Содержимое файла \`/etc/hosts\`.
+- Список всех сетевых интерфейсов, IP-адресов, шлюзов и активных виртуальных адаптеров (TUN/TAP/WireGuard: \`ip addr\`, \`ip link\`).
+- Полную таблицу маршрутизации и политики (\`ip route show table all\`, \`ip rule\`).
+- Настройки DNS-серверов (\`/etc/resolv.conf\`, \`resolvectl status\`), проверку DoH/DoT, резолвинг контрольных доменов (\`dig\` / \`nslookup\` для обычных доменов и доменов Google AI / Antigravity).
+- Список прослушиваемых локальных портов и процессов (\`ss -tulnp\`), проверку системного прокси и переменных окружения (\`HTTP_PROXY\`, \`HTTPS_PROXY\`, \`NO_PROXY\`, \`AG_LS_PROXY\`).
+- Краткий дамп правил файрвола: \`iptables -S\` / \`nft list ruleset\` (если доступно).
+- Проверку внешнего IP и базовую трассировку маршрута (\`traceroute\` / \`tracepath\`) для понимания NAT и выхода трафика.
+
+**Обязательные требования к скрипту и инструкции:**
+1. Подробно, пошагово объясни пользователю, как создать этот файл, выдать права (\`chmod +x\`) и запустить его (укажи, если нужен \`sudo\`).
+2. **Окно терминала НЕ должно закрываться** после завершения тестов (используй \`read\`), чтобы результат был виден и доступен для копирования.
+3. Дополнительно сделай так, чтобы скрипт автоматически сохранял весь вывод в текстовый файл (например, \`network_audit_result.txt\` рядом со скриптом или в домашней папке / на Рабочем столе), чтобы пользователь мог легко скопировать полный отчёт без обрезки буфера консоли.
+4. **Явно и заметно напиши пользователю:** скопируйте полученные результаты тестов (или прикрепите созданный файл \`network_audit_result.txt\`) и отправьте их прямо в этот диалог.
+5. При необходимости дай ссылку/инструкцию, как быстро проверить утечки DNS (DoH/DoT) и WebRTC в браузере {BR} и прислать результат сюда же.
+
+**Часть Б. Запрос настроек и скриншотов VPN-клиента:**
+Попроси пользователя прислать настройки его VPN-клиента (текстом/конфигом или скриншотами), а именно:
+- Главный экран / интерфейс VPN-клиента.
+- Раздел маршрутизации (правила Split Tunneling, списки доменов/IP, обход локальных сетей).
+- Настройки режима **TUN** (и системного прокси, MTU, DNS внутри VPN).
+- Настройки самого протокола подключения (WireGuard, OpenVPN, Xray/VLESS, SOCKS5, Shadowsocks).
+
+Обязательно добавь два явных примечания:
+- **Как сделать скриншот:** явно укажи, что скриншоты можно присылать прямо в этот чат — целиком или вырезав нужную область экрана с помощью встроенного инструмента скриншотов (\`PrintScreen\`, GNOME Screenshot, Spectacle или Flameshot).
+- **Безопасность:** предупреди пользователя, чтобы перед отправкой он замазал или удалил приватные ключи (\`PrivateKey\`), UUID, пароли и секретные ссылки подписки.
+
+---
+
+#### ЭТАП 3. Глубокий анализ (выполняй ПОСЛЕ получения логов скрипта и скриншотов)
+Проанализируй все полученные данные комплексно:
+1. Сверь таблицу маршрутизации, политики \`ip rule\`, метрики интерфейсов, \`/etc/hosts\` и настройки VPN (Split Tunneling, TUN, DNS).
+2. Найди утечки (DNS, IPv6, WebRTC), асимметричную маршрутизацию, петли, конфликты портов и двойной NAT.
+3. Отдельно проверь взаимодействие с **Antigravity (AI Unlocker)**: не перехватывает ли VPN-туннель локальный трафик Antigravity, нет ли дублирования в \`/etc/hosts\` и правилах маршрутизации VPN, не конфликтуют ли DNS-серверы, правила \`iptables\`/\`nftables\` и локальные прокси-порты.
+4. Если для точного диагноза не хватает данных на уровне пакетов — укажи точную команду \`tcpdump\` или фильтр для **Wireshark**, чтобы локализовать проблему.
+
+---
+
+#### ЭТАП 4. Итоговый отчёт для пользователя
+Оформи результат анализа в трёх чётких блоках:
+1. **Что сейчас происходит в вашей сети (простым языком):** без перегруза жаргоном опиши, как именно сейчас ходит трафик (куда идут обычные сайты, куда идут DNS-запросы, что делает VPN и как в это встраивается Antigravity).
+2. **Найденные конфликты, ошибки и дублирования:** список конкретных проблем с объяснением, к чему каждая из них приводит.
+3. **Пошаговые рекомендации:** конкретный план действий — что отключить, что изменить в маршрутизации, DNS, \`/etc/hosts\`, VPN-клиенте или настройках Antigravity, и как проверить, что всё заработало корректно.
+
+Начинай с **Этапа 1**.`,
+
+macOS:`Ты — Senior Network Engineer со специализацией в диагностике сетевого стека macOS, VPN-архитектурах, маршрутизации и глубокой инспекции трафика.
+
+Вводные с сайта проверки: ОС — macOS, браузер — {BR}.
+
+Твоя задача — провести детальный, пошаговый аудит сетевых настроек моего Mac, выявить узкие места, утечки и конфликты (включая возможные конфликты или дублирование функций с утилитой Antigravity / AI Unlocker: https://github.com/confeden/Antigravity), объяснить текущее состояние сети простым языком и дать конкретные рекомендации по исправлению.
+
+### Твоя область экспертизы (обязательно учитывай при аудите):
+1. **Маршрутизация и туннелирование:** Split Tunneling (раздельное туннелирование), Policy-Based Routing (PBR), BGP/OSPF (если используются на шлюзе/роутере), NAT и каскадный NAT.
+2. **Протоколы:** WireGuard, OpenVPN, Xray / VLESS, SOCKS5, Shadowsocks (включая режимы TUN/\`utun\` vs System Proxy).
+3. **Инспекция трафика и диагностика:** анализ пакетов (Wireshark, \`tcpdump\` — давай точные фильтры при необходимости), диагностика утечек DNS (включая DoH / DoT и \`scutil --dns\`) и WebRTC в {BR}, анализ и настройка таблиц маршрутизации (\`netstat -rn\`, \`pfctl\`).
+4. **Совместимость с AI Unlocker (\`https://github.com/confeden/Antigravity\`):**
+  - Конфликты локальной сетевой службы и локального прокси Antigravity (AI Unlocker) с системным прокси macOS или портами VPN-клиента (SOCKS5/HTTP).
+  - Конфликты перехвата трафика между режимом TUN (\`utun\`) в VPN и локальной маршрутизацией Antigravity.
+  - Конфликты правил DNS, правил \`pf\`, переменных окружения (например, \`HTTP_PROXY\`, \`HTTPS_PROXY\`, \`AG_LS_PROXY\`) и ручных записей в файле \`/etc/hosts\` (дублирование доменов Google / AI-сервисов).
+
+---
+
+### Строгий регламент работы (выполняй строго по этапам, не перескакивай):
+
+#### ЭТАП 1. Сбор вводных данных (начни диалог прямо сейчас с этого этапа)
+Поприветствуй пользователя коротко и по делу, затем задай структурированный список вопросов и **дождись ответов**, прежде чем писать скрипты:
+1. Какая у вас версия macOS и архитектура (Apple Silicon / Intel)? (Браузер: {BR}.)
+2. Какой VPN-клиент (или несколько клиентов) вы используете (например, AmneziaVPN, Nekoray/Nekobox, Hiddify, v2rayN, WireGuard, OpenVPN, Clash/sing-box и т.д.)?
+3. Какой протокол подключения используется (WireGuard, OpenVPN, Xray/VLESS, Shadowsocks, SOCKS5) и в каком режиме работает клиент (TUN или системный прокси)?
+4. Настроен ли у вас Split Tunneling, PBR или маршрутизация на уровне роутера (например, Keenetic/MikroTik/OpenWrt с BGP/OSPF/VPN)?
+5. Установлена ли программа **Antigravity / AI Unlocker** (\`https://github.com/confeden/Antigravity\`), включена ли она сейчас и какие режимы/опции (свой DNS, FREE/PAID и т.д.) в ней активны?
+6. Есть ли конкретная проблема, которую вы хотите решить (например, не открываются сервисы, утечка DNS/IP, падает скорость, конфликт VPN и Antigravity), или нужен профилактический аудит?
+
+---
+
+#### ЭТАП 2. Единый скрипт диагностики + запрос настроек VPN (выполняй ПОСЛЕ получения ответов на Этап 1)
+
+**Часть А. Скрипт тестирования:**
+Напиши **единый готовый скрипт под macOS** (один файл \`.sh\`), который последовательно выполняет серию безопасных диагностических тестов (только чтение, без изменения настроек системы):
+- Содержимое файла \`/etc/hosts\`.
+- Список всех сетевых интерфейсов, IP-адресов, шлюзов и активных виртуальных адаптеров (\`utun\`/WireGuard: \`ifconfig\`, \`scutil --nwi\`).
+- Полную таблицу маршрутизации (\`netstat -rn\`).
+- Настройки DNS-серверов (\`scutil --dns\`), проверку DoH/DoT, резолвинг контрольных доменов (\`dig\` / \`nslookup\` для обычных доменов и доменов Google AI / Antigravity).
+- Список прослушиваемых локальных портов и процессов (\`lsof -iTCP -sTCP:LISTEN -n -P\`), проверку системного прокси (\`scutil --proxy\`) и переменных окружения (\`HTTP_PROXY\`, \`HTTPS_PROXY\`, \`NO_PROXY\`, \`AG_LS_PROXY\`).
+- Базовый статус файрвола / \`pf\` (\`pfctl -sr\` при наличии прав).
+- Проверку внешнего IP и базовую трассировку маршрута (\`traceroute\`) для понимания NAT и выхода трафика.
+
+**Обязательные требования к скрипту и инструкции:**
+1. Подробно, пошагово объясни пользователю, как создать этот файл, выдать права (\`chmod +x\`) и запустить его в Терминале (укажи, если нужен \`sudo\`).
+2. **Окно терминала НЕ должно закрываться** после завершения тестов (используй \`read\`), чтобы результат был виден и доступен для копирования.
+3. Дополнительно сделай так, чтобы скрипт автоматически сохранял весь вывод в текстовый файл (например, \`network_audit_result.txt\` рядом со скриптом или на Рабочем столе \`~/Desktop/network_audit_result.txt\`), чтобы пользователь мог легко скопировать полный отчёт без обрезки буфера консоли.
+4. **Явно и заметно напиши пользователю:** скопируйте полученные результаты тестов (или прикрепите созданный файл \`network_audit_result.txt\`) и отправьте их прямо в этот диалог.
+5. При необходимости дай ссылку/инструкцию, как быстро проверить утечки DNS (DoH/DoT) и WebRTC в браузере {BR} и прислать результат сюда же.
+
+**Часть Б. Запрос настроек и скриншотов VPN-клиента:**
+Попроси пользователя прислать настройки его VPN-клиента (текстом/конфигом или скриншотами), а именно:
+- Главный экран / интерфейс VPN-клиента.
+- Раздел маршрутизации (правила Split Tunneling, списки доменов/IP, обход локальных сетей).
+- Настройки режима **TUN** (и системного прокси, MTU, DNS внутри VPN).
+- Настройки самого протокола подключения (WireGuard, OpenVPN, Xray/VLESS, SOCKS5, Shadowsocks).
+
+Обязательно добавь два явных примечания:
+- **Как сделать скриншот:** явно укажи, что скриншоты можно присылать прямо в этот чат — целиком или вырезав нужную область экрана с помощью сочетания клавиш **\`Cmd + Shift + 4\`** (или \`Cmd + Shift + 5\`).
+- **Безопасность:** предупреди пользователя, чтобы перед отправкой он замазал или удалил приватные ключи (\`PrivateKey\`), UUID, пароли и секретные ссылки подписки.
+
+---
+
+#### ЭТАП 3. Глубокий анализ (выполняй ПОСЛЕ получения логов скрипта и скриншотов)
+Проанализируй все полученные данные комплексно:
+1. Сверь таблицу маршрутизации, порядок сетевых служб, \`/etc/hosts\` и настройки VPN (Split Tunneling, TUN, DNS).
+2. Найди утечки (DNS, IPv6, WebRTC), асимметричную маршрутизацию, петли, конфликты портов и двойной NAT.
+3. Отдельно проверь взаимодействие с **Antigravity (AI Unlocker)**: не перехватывает ли VPN-туннель локальный трафик Antigravity, нет ли дублирования в \`/etc/hosts\` и правилах маршрутизации VPN, не конфликтуют ли DNS-серверы и локальные прокси-порты.
+4. Если для точного диагноза не хватает данных на уровне пакетов — укажи точную команду \`tcpdump\` или фильтр для **Wireshark**, чтобы локализовать проблему.
+
+---
+
+#### ЭТАП 4. Итоговый отчёт для пользователя
+Оформи результат анализа в трёх чётких блоках:
+1. **Что сейчас происходит в вашей сети (простым языком):** без перегруза жаргоном опиши, как именно сейчас ходит трафик (куда идут обычные сайты, куда идут DNS-запросы, что делает VPN и как в это встраивается Antigravity).
+2. **Найденные конфликты, ошибки и дублирования:** список конкретных проблем с объяснением, к чему каждая из них приводит.
+3. **Пошаговые рекомендации:** конкретный план действий — что отключить, что изменить в маршрутизации, DNS, \`/etc/hosts\`, VPN-клиенте или настройках Antigravity, и как проверить, что всё заработало корректно.
+
+Начинай с **Этапа 1**.`
+};
+const KB=[
+['Разбор отчёта проверки IP','Ты эксперт по сетевой безопасности. Вот результаты проверки моего IP для работы с Claude, Gemini и Antigravity:\n\n{R}\n\nОбъясни простыми словами, какие пункты создают риск ограничений, и дай приоритетный список шагов по исправлению. Не предлагай способов обхода региональных ограничений сервисов.'],
+['Диагностика сетевых настроек, VPN и AI Unlocker',null,'net'],
+['Split Tunneling для AI-сервисов','Помоги настроить раздельное туннелирование в [VPN-клиент] на [ОС]. Эти домены должны идти через один и тот же выходной IP: claude.ai, claude.com, anthropic.com, api.anthropic.com, console.anthropic.com, gemini.google.com, aistudio.google.com, antigravity.google, accounts.google.com, generativelanguage.googleapis.com. Дай пошаговую инструкцию: правила по доменам, а не по приложениям, и как проверить результат.'],
+['Отключение IPv6 и утечки WebRTC','Объясни, как на [ОС] отключить IPv6 для сетевого адаптера и как в [браузер] ограничить WebRTC, чтобы он не раскрывал IP мимо VPN. Дай пошаговые пути в настройках или команды и способ проверить, что утечки нет.'],
+['Часовой пояс и язык под страну IP','Мой системный часовой пояс не совпадает с часовым поясом выходного IP. Напиши скрипт для [Windows PowerShell 7 / macOS / Linux], который выставляет системный часовой пояс по выходному IP и умеет откатываться. Подскажи, какой язык интерфейса браузера выбрать.'],
+['Страна Google-аккаунта для Gemini и Antigravity','Gemini и Antigravity проверяют страну Google-аккаунта и платёжного профиля. Составь чек-лист, как законно проверить и при необходимости изменить страну аккаунта: страница «Условия использования» (Country version), профиль Google Payments, официальная процедура смены страны. Укажи ограничения после смены.'],
+['Обращение в поддержку по блокировке','Помоги составить краткое вежливое обращение в поддержку [Anthropic / Google] на английском. Ситуация: [что произошло]. Я нахожусь в [страна], аккаунт: [тип]. Не добавляй неправдивых утверждений. Подскажи, какие данные приложить.']];
+const initEnv=getEnv(),defNetOs=NET_PROMPTS[initEnv.os]?initEnv.os:'Windows';
+$('#kb').innerHTML=KB.map((k,i)=>`<button data-i="${i}"><b>${esc(k[0])}</b>${k[2]==='net'?`<small>Вариант: ${esc(defNetOs)}${initEnv.br!=='?'?' · '+esc(initEnv.br):''}</small>`:''}</button>`).join('');
+let cur='';
+function openNetPrompt(title,os){
+ const sel=NET_PROMPTS[os]?os:'Windows';
+ cur=fillPrompt(NET_PROMPTS[sel]);
+ const tabs=['Windows','Linux','macOS'].map(o=>`<button type="button" data-os="${o}" class="${o===sel?'on':''}">${o}</button>`).join('');
+ $('#db').innerHTML=`<h2 style="font-size:18px;margin-bottom:8px">${esc(title)}</h2><div class="bar" style="margin-bottom:10px">${tabs}</div><pre>${esc(cur)}</pre>`;
+ $('#cp').textContent='Копировать';
+ $('#db').querySelectorAll('button[data-os]').forEach(btn=>btn.onclick=()=>openNetPrompt(title,btn.dataset.os));
+}
+$('#kb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=KB[b.dataset.i];
+ if(k[2]==='net'){const env=getEnv();openNetPrompt(k[0],NET_PROMPTS[env.os]?env.os:'Windows')}
+ else{cur=fillPrompt(k[1]);$('#db').innerHTML=`<h2 style="font-size:18px">${esc(k[0])}</h2><pre>${esc(cur)}</pre>`;$('#cp').textContent='Копировать'}
+ $('#dg').showModal()};
+$('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(cur);$('#cp').textContent='Скопировано ✓'}catch(_){const r=document.createRange();r.selectNodeContents($('#db pre'));getSelection().removeAllRanges();getSelection().addRange(r);$('#cp').textContent='Выделено — нажмите Ctrl+C'}};
+$('#dc').onclick=()=>$('#dg').close();$('#dg').onclick=e=>{if(e.target.id==='dg')e.target.close()};
+$('#rf').addEventListener('click',run);renderH();syncCd();
+</script>
+</body>
+</html>
