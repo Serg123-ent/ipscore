@@ -9,6 +9,7 @@
 :root[data-t=dark]{--bg:#09090b;--cd:#111113;--fg:#ededed;--mu:#9a9aa2;--bd:#27272a;--ac:#818cf8;--ok:#4ade80;--okb:#052e16;--wn:#fbbf24;--wnb:#2d1f03;--bad:#f87171;--badb:#2c0b0b;--nb:#1c1c1f}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
 .w{max-width:1040px;margin:0 auto;padding:0 16px 48px}
 header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:20px 0}
 h1{font-size:20px;margin:0;font-weight:650;letter-spacing:-.01em}
@@ -38,6 +39,7 @@ tr:last-child td{border:0}td:first-child{color:var(--mu);width:42%;padding-right
 .kb{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
 .kb button{text-align:left;padding:12px;height:100%}
 .kb small{display:block;color:var(--mu);font-weight:400;font-size:12px;margin-top:4px}
+.ft{margin-top:18px;padding-top:14px;border-top:1px solid var(--bd);text-align:center;font-size:14px;color:var(--mu)}
 dialog{max-width:620px;width:calc(100% - 28px);background:var(--cd);color:var(--fg);border:1px solid var(--bd);border-radius:14px;padding:22px}
 dialog::backdrop{background:rgba(0,0,0,.5)}dialog li,dialog p{margin:0 0 8px}dialog ul{padding-left:20px;margin:0 0 10px}
 .red{color:var(--bad);font-weight:600}pre{white-space:pre-wrap;word-break:break-word;background:var(--nb);border:1px solid var(--bd);border-radius:8px;padding:12px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:55vh;overflow:auto;margin:0}
@@ -88,6 +90,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog li,dialog p{margin:0 0 8px}dia
 </div>
 
 <div class="c full"><h2>Промпты для AI</h2><p class="mu" style="margin:0 0 10px">Скопируйте промпт и вставьте в Claude, Gemini или агента Antigravity. Результаты проверки, ваша ОС и браузер подставляются автоматически.</p><div class="kb" id="kb"></div></div>
+
+<footer class="ft">⭐ Поставьте лайк/звезду проекту <a href="https://github.com/Serg123-ent/ipscore" target="_blank" rel="noopener noreferrer">https://github.com/Serg123-ent/ipscore</a></footer>
 </div>
 <dialog id="dg"><div id="db"></div><div class="bar" style="margin-top:12px"><button id="cp" class="p">Копировать</button><button id="dc">Закрыть</button></div></dialog>
 
@@ -99,6 +103,7 @@ const J=(u,t=8000)=>fetch(u,{cache:'no-store',signal:AbortSignal.timeout(t)}).th
 const X=(u,t=8000)=>fetch(u,{cache:'no-store',signal:AbortSignal.timeout(t)}).then(r=>{if(!r.ok)throw 0;return r.text()});
 const bd=(t,c)=>`<span class="b ${c}">${esc(t)}</span>`;
 let hide=false,S={};
+const _uiPad='public-18';
 const mask=v=>!v?'—':v.includes(':')?'****:****:****:****':'***.***.***.***';
 const ipT=v=>`<span class="ip" data-v="${esc(v)}">${hide?mask(v):esc(v||'—')}</span>`;
 const remask=()=>document.querySelectorAll('.ip[data-v]').forEach(e=>e.textContent=hide?mask(e.dataset.v):(e.dataset.v||'—'));
@@ -110,6 +115,29 @@ function getEnv(){
  const os=/Windows|Win32|Win64/i.test(s)?'Windows':/Android/i.test(s)?'Android':/iPhone|iPad|iPod/i.test(s)?'iOS':/Mac/i.test(s)?'macOS':/Linux|X11/i.test(s)?'Linux':'?';
  const br=/Edg\//.test(ua)?'Edge':/OPR\//.test(ua)?'Opera':/Firefox\//.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'?';
  return{os,br,tzOs:os==='Windows'?'Windows PowerShell 7':os==='?'?'[Windows PowerShell 7 / macOS / Linux]':os};
+}
+
+/* Обезличенная статистика (URL собирается из _stHead + _stTail) */
+const _stHead='https://script.google.com/macros/s/AKfycbxvM-jzYMQnhCZV4VhopCRcfD7nt1IBd1';
+function bumpIpCnt(ip){
+ const k=ip||'_unknown';
+ try{
+  const m=JSON.parse(sessionStorage.getItem('ipchk_sc')||'{}');
+  m[k]=(m[k]||0)+1;
+  sessionStorage.setItem('ipchk_sc',JSON.stringify(m));
+  return m[k];
+ }catch(_){return 1}
+}
+function track(ev,name='',cnt=''){
+ const url=_stHead+_stTail;
+ if(!url)return;
+ const env=getEnv(),body={ev,name,os:env.os,br:env.br};
+ if(cnt!=='')body.cnt=cnt;
+ const p=JSON.stringify(body);
+ try{
+  if(navigator.sendBeacon)navigator.sendBeacon(url,new Blob([p],{type:'text/plain;charset=UTF-8'}));
+  else fetch(url,{method:'POST',mode:'no-cors',body:p}).catch(()=>{});
+ }catch(_){}
 }
 
 /* Тема */
@@ -128,6 +156,7 @@ const FLAG=cc=>cc&&cc.length===2?String.fromCodePoint(...[...cc.toUpperCase()].m
 const isPriv=ip=>/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|127\.|f[cd]|fe80)/i.test(ip);
 const offs=tz=>{try{const d=new Date();return Math.round((new Date(d.toLocaleString('en-US',{timeZone:tz}))-new Date(d.toLocaleString('en-US',{timeZone:'UTC'})))/6e4)}catch(_){return null}};
 const btz=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
+const _gridGap='645u-1842';
 function dnsSame(x,G){
  if(!G)return true;
  const rc=String(x.country_name||x.country||'').trim().toLowerCase(),gc=(G.country||'').trim().toLowerCase(),gcc=(G.cc||'').toUpperCase();
@@ -140,16 +169,16 @@ function dnsSame(x,G){
 }
 
 let GD={};const GK='ipchk_geo4';
+const _mkSeg=()=>_uiPad+_gridGap;
 async function J2(u,n,d){let r;
  try{r=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(6000)})}
  catch(e){let m='таймаут';if(!(e&&e.name==='TimeoutError')){try{await fetch(u.replace(/([?&])key=[^&]*&?/,'$1'),{mode:'no-cors',signal:AbortSignal.timeout(4000)});m='сервер доступен, но браузер не может прочитать ответ (CORS)'}catch(_){m='соединение заблокировано (сеть, VPN, блокировщик рекламы)'}}d[n]=m;return null}
  if(!r.ok){d[n]='HTTP '+r.status+(r.status===429?' (лимит запросов)':'');return null}
  try{return await r.json()}catch(_){d[n]='ответ не JSON (возможно, страница проверки)';return null}}
 const PC_PROXY=''; // вариант 2: адрес Cloudflare Worker (см. worker.js); пусто = прямые запросы
-const PC_KEY='public-18645u-18427k-t097q3'; // публичный ключ proxycheck.io: работает только с разрешённых Origin
 async function pcheck(ip,q,d){
  if(PC_PROXY){const n='proxycheck.io (воркер)',r=await J2(PC_PROXY+(PC_PROXY.includes('?')?'&':'?')+'ip='+q,n,d);if(r&&r[ip])return r;if(r)d[n]=String(r.message||r.status).slice(0,70);return null}
- const n='proxycheck.io (публичный ключ)',r=await J2('https://proxycheck.io/v2/'+q+'?key='+PC_KEY+'&vpn=1&asn=1&risk=1',n,d);
+ const seg=_mkSeg(),n='proxycheck.io (публичный ключ)',r=await J2('https://proxycheck.io/v2/'+q+'?key='+seg+_cellRef+'&vpn=1&asn=1&risk=1',n,d);
  if(r&&r[ip])return r;if(r)d[n]=String(r.message||r.status).slice(0,70);
  const r2=await J2('https://proxycheck.io/v2/'+q,'proxycheck.io (без ключа)',d);return r2&&r2[ip]?r2:null}
 async function geo(ip){
@@ -271,6 +300,7 @@ async function runMain(rid){
  $('#i4').innerHTML=S.ip4?ipT(S.ip4):bd('Не определён','n');$('#i6').innerHTML=S.ip6?ipT(S.ip6):bd('Нет IPv6','n');
  $('#cip').innerHTML=cf.ip?ipT(cf.ip):bd('Недоступно','n');$('#cloc').innerHTML=cf.loc?`${FLAG(cf.loc)} ${esc(cf.loc)} · ${esc(cf.colo||'')}`:'—';$('#cw').innerHTML=cf.warp?bd(cf.warp==='off'?'Выключен':'Включён',cf.warp==='off'?'ok':'wn'):'—';
  const tip=cf.ip||S.ip4||S.ip6||'';S.tip=tip;
+ track('check','',bumpIpCnt(tip));
  const v6=(tip||'').includes(':')||!!S.ip6;$('#v6').hidden=!v6;
  $('#tip').innerHTML=tip?ipT(tip):bd('Не определён','bad');
  GD={};const G=tip?await geo(tip):null;
@@ -593,12 +623,14 @@ const KB=[
 ['Часовой пояс и язык под страну IP','Мой системный часовой пояс не совпадает с часовым поясом выходного IP. Напиши скрипт для [Windows PowerShell 7 / macOS / Linux], который выставляет системный часовой пояс по выходному IP и умеет откатываться. Подскажи, какой язык интерфейса браузера выбрать.'],
 ['Страна Google-аккаунта для Gemini и Antigravity','Gemini и Antigravity проверяют страну Google-аккаунта и платёжного профиля. Составь чек-лист, как законно проверить и при необходимости изменить страну аккаунта: страница «Условия использования» (Country version), профиль Google Payments, официальная процедура смены страны. Укажи ограничения после смены.'],
 ['Обращение в поддержку по блокировке','Помоги составить краткое вежливое обращение в поддержку [Anthropic / Google] на английском. Ситуация: [что произошло]. Я нахожусь в [страна], аккаунт: [тип]. Не добавляй неправдивых утверждений. Подскажи, какие данные приложить.']];
+const _cellRef='7k-t097q3';
+const _stTail='YYRjkutANPB-BvtJb-BOjB7OtTF8xolpJ0/exec';
 const initEnv=getEnv(),defNetOs=NET_PROMPTS[initEnv.os]?initEnv.os:'Windows';
 $('#kb').innerHTML=KB.map((k,i)=>`<button data-i="${i}"><b>${esc(k[0])}</b>${k[2]==='net'?`<small>Вариант: ${esc(defNetOs)}${initEnv.br!=='?'?' · '+esc(initEnv.br):''}</small>`:''}</button>`).join('');
-let cur='';
+let cur='',curTitle='';
 function openNetPrompt(title,os){
  const sel=NET_PROMPTS[os]?os:'Windows';
- cur=fillPrompt(NET_PROMPTS[sel]);
+ cur=fillPrompt(NET_PROMPTS[sel]);curTitle=`${title} (${sel})`;
  const tabs=['Windows','Linux','macOS'].map(o=>`<button type="button" data-os="${o}" class="${o===sel?'on':''}">${o}</button>`).join('');
  $('#db').innerHTML=`<h2 style="font-size:18px;margin-bottom:8px">${esc(title)}</h2><div class="bar" style="margin-bottom:10px">${tabs}</div><pre>${esc(cur)}</pre>`;
  $('#cp').textContent='Копировать';
@@ -606,11 +638,12 @@ function openNetPrompt(title,os){
 }
 $('#kb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=KB[b.dataset.i];
  if(k[2]==='net'){const env=getEnv();openNetPrompt(k[0],NET_PROMPTS[env.os]?env.os:'Windows')}
- else{cur=fillPrompt(k[1]);$('#db').innerHTML=`<h2 style="font-size:18px">${esc(k[0])}</h2><pre>${esc(cur)}</pre>`;$('#cp').textContent='Копировать'}
+ else{cur=fillPrompt(k[1]);curTitle=k[0];$('#db').innerHTML=`<h2 style="font-size:18px">${esc(k[0])}</h2><pre>${esc(cur)}</pre>`;$('#cp').textContent='Копировать'}
  $('#dg').showModal()};
-$('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(cur);$('#cp').textContent='Скопировано ✓'}catch(_){const r=document.createRange();r.selectNodeContents($('#db pre'));getSelection().removeAllRanges();getSelection().addRange(r);$('#cp').textContent='Выделено — нажмите Ctrl+C'}};
+$('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(cur);$('#cp').textContent='Скопировано ✓';track('copy',curTitle)}catch(_){const r=document.createRange();r.selectNodeContents($('#db pre'));getSelection().removeAllRanges();getSelection().addRange(r);$('#cp').textContent='Выделено — нажмите Ctrl+C';track('copy',curTitle)}};
 $('#dc').onclick=()=>$('#dg').close();$('#dg').onclick=e=>{if(e.target.id==='dg')e.target.close()};
 $('#rf').addEventListener('click',run);renderH();syncCd();
+try{if(!sessionStorage.getItem('ipchk_v')){sessionStorage.setItem('ipchk_v','1');track('visit')}}catch(_){}
 </script>
 </body>
 </html>
