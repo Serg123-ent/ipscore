@@ -24,6 +24,7 @@ button.on{border-color:var(--ac);color:var(--ac)}
 .c.full{grid-column:1/-1}
 .ip{font:600 17px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-all}
 #dns .ip{font-size:14px;white-space:nowrap;flex-shrink:0}
+#rtc .ip{font-size:13.5px;line-height:1.35}
 .mu{color:var(--mu);font-size:13px}
 .ban{background:var(--wnb);color:var(--wn);border:1px solid var(--wn);border-radius:10px;padding:10px 14px;margin-bottom:14px}
 .b{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap}
@@ -234,7 +235,7 @@ function renderSec(G){const mis=tzMis(G),diff=geoDiff(G);
  $('#sec').innerHTML='<p class="mu" style="margin:0 0 6px;font-size:12px">Флаги: ipapi.is / proxycheck.io (да — сработал; «—» — источник флаг не отдаёт)</p>'+
   rows.map(r=>`<div class="row"><span>${r[0]}</span>${r[1]}</div>`).join('')+
   `<div class="row"><span>Несоответствие часовых поясов</span>${G?(diff?bd('Нет единого мнения','wn'):mis?bd('Обнаружено','bad'):bd('Безопасно','ok')):bd('Нет данных','n')}</div>`+
-  `<div class="row"><span>Источники ответили</span><span>${bd('ipapi.is',G?.okA?'ok':'bad')} ${bd('proxycheck.io',G?.okB?'ok':'bad')}</span></div>`+
+  `<div class="row"><span>Источники ответили</span><span style="display:flex;gap:4px;flex-shrink:0">${bd('ipapi.is',G?.okA?'ok':'bad')}${bd('proxycheck.io',G?.okB?'ok':'bad')}</span></div>`+
   (anyH||H?'<p class="mu" style="font-size:12px;margin:8px 0 0">* Оценка по названию провайдера, а не данные источников. Флаги VPN, прокси и Tor даёт proxycheck.io по ключу; бесплатный ipapi.is их больше не отдаёт.</p>':'')}
 async function ping(u){let fast=0;
  for(const path of ['/cdn-cgi/trace','/']){const r=[];
@@ -298,7 +299,7 @@ async function runMain(rid){
  S.ip4=a.status==='fulfilled'?a.value.ip:'';S.ip6=b.status==='fulfilled'?b.value.ip:'';
  const cf={};if(c.status==='fulfilled')c.value.split('\n').forEach(l=>{const i=l.indexOf('=');if(i>0)cf[l.slice(0,i)]=l.slice(i+1)});S.cf=cf;
  $('#i4').innerHTML=S.ip4?ipT(S.ip4):bd('Не определён','n');$('#i6').innerHTML=S.ip6?ipT(S.ip6):bd('Нет IPv6','n');
- $('#cip').innerHTML=cf.ip?ipT(cf.ip):bd('Недоступно','n');$('#cloc').innerHTML=cf.loc?`${FLAG(cf.loc)} ${esc(cf.loc)} · ${esc(cf.colo||'')}`:'—';$('#cw').innerHTML=cf.warp?bd(cf.warp==='off'?'Выключен':'Включён',cf.warp==='off'?'ok':'wn'):'—';
+ $('#cip').innerHTML=cf.ip?ipT(cf.ip):bd('Недоступно','n');$('#cloc').innerHTML=cf.loc?`${esc(cf.loc)}${cf.colo?' · '+esc(cf.colo):''}`:'—';$('#cw').innerHTML=cf.warp?bd(cf.warp==='off'?'Выключен':'Включён',cf.warp==='off'?'ok':'wn'):'—';
  const tip=cf.ip||S.ip4||S.ip6||'';S.tip=tip;
  track('check','',bumpIpCnt(tip));
  const v6=(tip||'').includes(':')||!!S.ip6;$('#v6').hidden=!v6;
