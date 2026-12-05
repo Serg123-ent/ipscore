@@ -93,8 +93,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog li,dialog p{margin:0 0 8px}dia
 if(!AbortSignal.timeout)AbortSignal.timeout=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
 const $=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const J=(u,t=8000)=>fetch(u,{signal:AbortSignal.timeout(t)}).then(r=>{if(!r.ok)throw 0;return r.json()});
-const X=(u,t=8000)=>fetch(u,{signal:AbortSignal.timeout(t)}).then(r=>{if(!r.ok)throw 0;return r.text()});
+const J=(u,t=8000)=>fetch(u,{cache:'no-store',signal:AbortSignal.timeout(t)}).then(r=>{if(!r.ok)throw 0;return r.json()});
+const X=(u,t=8000)=>fetch(u,{cache:'no-store',signal:AbortSignal.timeout(t)}).then(r=>{if(!r.ok)throw 0;return r.text()});
 const bd=(t,c)=>`<span class="b ${c}">${esc(t)}</span>`;
 let hide=false,S={};
 const mask=v=>!v?'—':v.includes(':')?'****:****:****:****':'***.***.***.***';
@@ -119,7 +119,7 @@ const btz=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 let GD={};const GK='ipchk_geo4';
 async function J2(u,n,d){let r;
- try{r=await fetch(u,{signal:AbortSignal.timeout(6000)})}
+ try{r=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(6000)})}
  catch(e){let m='таймаут';if(!(e&&e.name==='TimeoutError')){try{await fetch(u.replace(/([?&])key=[^&]*&?/,'$1'),{mode:'no-cors',signal:AbortSignal.timeout(4000)});m='сервер доступен, но браузер не может прочитать ответ (CORS)'}catch(_){m='соединение заблокировано (сеть, VPN, блокировщик рекламы)'}}d[n]=m;return null}
  if(!r.ok){d[n]='HTTP '+r.status+(r.status===429?' (лимит запросов)':'');return null}
  try{return await r.json()}catch(_){d[n]='ответ не JSON (возможно, страница проверки)';return null}}
@@ -203,4 +203,134 @@ function rtc(){return new Promise(res=>{let pc;const P=new Set(),L=new Set();
   if(t==='srflx'||(t==='host'&&!isPriv(ip)&&!ip.endsWith('.local')))P.add(ip);else L.add(ip)};
  setTimeout(fin,4500);pc.createOffer().then(o=>pc.setLocalDescription(o)).catch(()=>res(null))})}
 
-async function dns
+async function dnsT(){const id=(await X('https://bash.ws/id?_='+Date.now()+'_'+Math.random().toString(36).slice(2))).trim();
+ for(let i=1;i<=6;i++)fetch(`https://${i}.${id}.bash.ws`,{mode:'no-cors',cache:'no-store'}).catch(()=>{});
+ await sleep(3500);const r=await J(`https://bash.ws/dnsleak/test/${id}?json&_=${Date.now()}`);return r.filter(x=>x.type==='dns')}
+
+async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16)}
+async function fingerprint(G){
+ const ua=navigator.userAgent,os=/Windows/.test(ua)?'Windows':/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':/Mac/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'?';
+ const br=/Edg\//.test(ua)?'Edge':/OPR\//.test(ua)?'Opera':/Firefox\//.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'?';
+ let gl='Недоступно';try{const c=document.createElement('canvas').getContext('webgl'),x=c.getExtension('WEBGL_debug_renderer_info');gl=x?c.getParameter(x.UNMASKED_RENDERER_WEBGL):c.getParameter(c.RENDERER)}catch(_){}
+ let ch='Недоступно';try{const c=document.createElement('canvas');c.width=220;c.height=40;const t=c.getContext('2d');t.font='16px Arial';t.fillStyle='#f60';t.fillRect(5,5,80,25);t.fillStyle='#069';t.fillText('Claude IP check ☃ 123',8,24);ch=await hash(c.toDataURL())}catch(_){}
+ const cn=navigator.connection,tz=btz(),mis=tzMis(G),tzs=G?[...new Set([G.tzA,G.tzB].filter(Boolean))]:[],tzLbl=tzs.length?tzs.join(' / '):(G?.tz||'');
+ const dnt=navigator.doNotTrack==='1'||window.doNotTrack==='1';
+ const rows=[['Часовой пояс браузера',mis?`<span class="red">${esc(tz)} ≠ ${esc(tzLbl)} (по IP)</span>`:esc(tz)+(tzLbl?` ✓ совпадает с IP`:'')],['Язык системы',esc((navigator.languages||[navigator.language]).join(', '))],['ОС и браузер',`${os} · ${br}`],
+  ['Сенсорный экран',navigator.maxTouchPoints>0?`Да (${navigator.maxTouchPoints} касаний)`:'Нет'],['Тип сети',cn?`${cn.effectiveType||'?'}${cn.type?' / '+cn.type:''}, ${cn.downlink||'?'} Мбит/с, RTT ${cn.rtt??'?'} мс`:'API недоступен'],
+  ['Do Not Track',dnt?'Включён':'Выключен'],['WebGL Renderer',esc(gl)],['Canvas-отпечаток',`<code>${ch}</code>`]];
+ $('#fp').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');return mis}
+
+/* Ограничение частоты и запуск только по клику пользователя */
+const RLK='ipchk_rl',RL_MS=60000;let lastRun=0,rlT=null,busy=false,ran=false,runId=0;
+const rlLeft=()=>{let t=lastRun;try{const v=+(localStorage.getItem(RLK)||0);if(v<=Date.now())t=Math.max(t,v)}catch(_){}return Math.max(0,Math.ceil((t+RL_MS-Date.now())/1000))};
+function syncCd(){
+ clearInterval(rlT);const b=$('#rf');
+ const tick=()=>{if(busy)return;const s=rlLeft();if(s>0){b.disabled=true;b.textContent=`Подождите ${s} с`}else{clearInterval(rlT);b.disabled=false;b.textContent=ran?'Обновить':'Проверить IP'}};
+ tick();if(rlLeft()>0)rlT=setInterval(tick,1000);
+}
+async function run(e){
+ if((e&&e.isTrusted===false)||busy||rlLeft()>0)return;
+ busy=true;ran=true;lastRun=Date.now();try{localStorage.setItem(RLK,String(lastRun))}catch(_){}
+ const rid=++runId;
+ try{await runMain(rid)}catch(err){console.error(err);['#sec','#rtc','#dns'].forEach(q=>{const x=$(q);if(/^(Проверяем…|…)$/.test(x.textContent.trim()))x.textContent='Ошибка скрипта: '+(err&&err.message||err)})}
+ finally{busy=false;syncCd()}
+}
+async function runMain(rid){
+ const btn=$('#rf');btn.disabled=true;btn.textContent='Проверяем…';S={};
+ ['#i4','#i6','#cip','#cloc','#cw','#tip','#rtc','#dns'].forEach(s=>$(s).textContent='…');
+ $('#tfl').textContent='';$('#tst').textContent='';$('#pr').innerHTML='';$('#fp').innerHTML='';$('#sn').textContent='—';$('#why').textContent='';
+ $('#sl').className='b n';$('#sl').textContent='…';$('#sm').style.left='0';
+ ['#rg','#rg2','#rg3'].forEach(q=>{const e=$(q);e.className='b n';e.textContent='…'});
+ $('#sec').className='mu';$('#sec').textContent='Проверяем…';
+ const pP=pings(),rP=rtc();
+ const [a,b,c]=await Promise.allSettled([J('https://api.ipify.org?format=json'),J('https://api6.ipify.org?format=json',5000),X('https://www.cloudflare.com/cdn-cgi/trace')]);
+ if(rid!==runId)return;
+ S.ip4=a.status==='fulfilled'?a.value.ip:'';S.ip6=b.status==='fulfilled'?b.value.ip:'';
+ const cf={};if(c.status==='fulfilled')c.value.split('\n').forEach(l=>{const i=l.indexOf('=');if(i>0)cf[l.slice(0,i)]=l.slice(i+1)});S.cf=cf;
+ $('#i4').innerHTML=S.ip4?ipT(S.ip4):bd('Не определён','n');$('#i6').innerHTML=S.ip6?ipT(S.ip6):bd('Нет IPv6','n');
+ $('#cip').innerHTML=cf.ip?ipT(cf.ip):bd('Недоступно','n');$('#cloc').innerHTML=cf.loc?`${FLAG(cf.loc)} ${esc(cf.loc)} · ${esc(cf.colo||'')}`:'—';$('#cw').innerHTML=cf.warp?bd(cf.warp==='off'?'Выключен':'Включён',cf.warp==='off'?'ok':'wn'):'—';
+ const tip=cf.ip||S.ip4||S.ip6||'';S.tip=tip;
+ const v6=(tip||'').includes(':')||!!S.ip6;$('#v6').hidden=!v6;
+ $('#tip').innerHTML=tip?ipT(tip):bd('Не определён','bad');
+ GD={};const G=tip?await geo(tip):null;
+ if(rid!==runId)return;
+ if(G){const cfCc=(cf.loc&&tip===cf.ip)?cf.loc.toUpperCase():'';const vs=[G.ccA,G.ccB,cfCc].filter(Boolean).map(x=>x.toUpperCase()),cnt={};vs.forEach(x=>cnt[x]=(cnt[x]||0)+1);const maj=Object.entries(cnt).find(([,n])=>n>=2)?.[0];if(maj){G.cc=maj;if(maj===G.ccB?.toUpperCase()&&G.countryB)G.country=G.countryB;else if(maj===G.ccA?.toUpperCase()&&G.countryA)G.country=G.countryA}else if(!G.cc&&cfCc)G.cc=cfCc}
+ S.G=G;
+ $('#tfl').textContent=G?`${FLAG(G.cc)} ${G.country}`:'';
+ const pr=$('#pr'),dg=Object.entries(GD).map(([k,v])=>`${k}: ${v}`).join('; ');
+ const TY_RU={vpn:'VPN',hosting:'Хостинг',residential:'Резидентский',business:'Бизнес',wireless:'Мобильный'};
+ if(G){const net=(G.ty&&TY_RU[G.ty.toLowerCase()])||(G.dc?'Дата-центр':G.hh?'Похоже на хостинг*':G.mob?'Мобильный':'Резидентский');S.net=net;
+  const diff=geoDiff(G);
+  const pRows=[['Страна и регион',esc(G.country+(G.region?', '+G.region:''))],['Город',esc(G.city||'—')]];
+  if(diff)pRows.push(['Источники расходятся',`ipapi.is: ${esc(G.cityA||'—')}${G.tzA?' ('+esc(G.tzA)+')':''}; proxycheck.io: ${esc(G.cityB||'—')}${G.tzB?' ('+esc(G.tzB)+')':''}`,'warn']);
+  pRows.push(['Тип сети',esc(net)],['ASN',esc(G.asn?('AS'+String(G.asn).replace(/^AS/i,'')):'—')],['Провайдер (ISP)',esc(G.isp||'—')],
+   ['Источники',`${bd('ipapi.is',G.okA?'ok':'bad')} ${bd('proxycheck.io',G.okB?'ok':'bad')}${G.fbk?' '+bd(G.fbk+' (резерв)','wn'):''}${dg?`<div class="mu" style="font-size:12px;margin-top:4px">${esc(dg)}</div>`:''}`]);
+  pr.innerHTML=pRows.map(r=>`<tr${r[2]?` class="${r[2]}"`:''}><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}
+ else pr.innerHTML=`<tr><td colspan="2">Не удалось получить данные ни от одного источника.<div class="mu" style="margin:6px 0">${esc(dg||'нет ответа')}</div><div class="mu" style="margin-bottom:8px">Возможные причины: лимит запросов у бесплатных API (часто на общем IP VPN), блокировщик рекламы или антивирус, ограничения сети.${cf.loc?' Страна по Cloudflare: '+esc(cf.loc)+'.':''}</div><button onclick="run(event)">Повторить</button></td></tr>`;
+ renderSec(G);
+ /* DNS запускаем параллельно, не дожидаясь окончания пингов */
+ $('#dns').innerHTML='<span class="mu">Проверяем DNS-резолверы…</span>';
+ const dnsP=(async()=>{
+  try{const d=await dnsT();if(rid!==runId)return;if(!d.length)throw 0;
+   const cc=(G?.country||'').toLowerCase(),odd=d.filter(x=>cc&&!String(x.country_name||x.country||'').toLowerCase().includes(cc)&&String(x.country||'').toUpperCase()!==G?.cc);
+   $('#dns').innerHTML=`<div class="row"><span>Статус</span>${odd.length?bd('Возможна утечка','wn'):bd('Безопасно','ok')}</div>`+d.slice(0,6).map(x=>`<div class="row"><span>${ipT(x.ip)}</span><span class="mu">${esc(x.country_name||x.country||'')} ${esc(x.asn||'')}</span></div>`).join('')+(odd.length?'<p class="mu">Резолверы находятся не в стране вашего IP — запросы могут уходить через провайдера.</p>':'')}
+  catch(_){if(rid===runId)$('#dns').innerHTML=bd('Не удалось проверить (сервис недоступен)','n')}
+ })();
+ const [mis,rt]=await Promise.all([fingerprint(G).catch(()=>tzMis(G)),rP]);
+ if(rid!==runId)return;
+ /* WebRTC */
+ const known=[S.ip4,S.ip6,cf.ip].filter(Boolean),leakIps=rt?rt.pub.filter(x=>!known.includes(x)):[];S.leak=leakIps.length>0;
+ $('#rtc').innerHTML=!rt?bd('WebRTC недоступен / отключён','n'):`<div class="row"><span>Статус</span>${S.leak?bd('Обнаружена утечка','bad'):bd('Безопасно','ok')}</div>`+
+  `<div class="row"><span>Публичные UDP IP</span><span>${rt.pub.length?rt.pub.map(ipT).join('<br>'):'—'}</span></div>`+
+  `<div class="row"><span>Локальные</span><span>${rt.loc.length?rt.loc.map(ipT).join('<br>'):'скрыты (mDNS)'}</span></div>`+
+  (S.leak?'<p class="mu">Через WebRTC виден IP, отличный от основного — трафик UDP обходит ваш VPN/прокси.</p>':'');
+ /* Оценка */
+ let sc=100;const why=[];const pen=(n,t,est)=>{sc-=n;why.push(`−${n} ${t} (${est?'оценочно':'подтверждено'})`)};
+ if(!G){sc=40;why.push('нет данных об IP')}else{
+  if(UNS.has(G.cc))pen(45,'регион не поддерживается');
+  if(!G.vpn){if(G.dc)pen(25,'дата-центр/хостинг');else if(G.hh)pen(15,'хостинг по названию провайдера',true)}
+  if(G.vpn)pen(35,'VPN');if(G.proxy)pen(20,'прокси');if(G.tor)pen(40,'Tor');
+  if(G.risk>=66)pen(15,'высокий риск-скор proxycheck.io');else if(G.risk>=34)pen(7,'средний риск-скор proxycheck.io');
+  if(G.abuse)pen(15,'IP в списках злоупотреблений');if(mis)pen(10,'часовой пояс не совпадает')}
+ if(S.leak)pen(15,'утечка WebRTC');if(v6)pen(5,'IPv6');
+ sc=Math.max(0,Math.min(100,sc));S.sc=sc;
+ $('#sn').textContent=sc;$('#sm').style.left=Math.max(2,Math.min(98,sc))+'%';
+ $('#sl').className='b '+(sc>=70?'ok':sc>=40?'wn':'bad');$('#sl').textContent=sc>=70?'Надёжный':sc>=40?'Средний риск':'Высокий риск';
+ $('#why').textContent=why.length?'Снижение балла: '+why.join('; '):'Замечаний не найдено.';
+ [['#rg',UNS],['#rg2',UNG],['#rg3',UNA]].forEach(([q,u])=>{const e=$(q);if(!G){e.className='b wn';e.textContent='Требуется проверка'}else if(u.has(G.cc)){e.className='b bad';e.textContent='Не поддерживается'}else{e.className='b ok';e.textContent='Поддерживается'}});
+ $('#tst').textContent=G?(UNS.has(G.cc)||UNG.has(G.cc)||UNA.has(G.cc)?'Страна IP в списке ограничений хотя бы одного сервиса':'Страна IP не в списках ограничений'):'';
+ const pg=await pP;
+ if(rid!==runId)return;
+ try{saveH({t:Date.now(),ip:tip,cc:G?.cc||'',sc,net:S.net||'—',ms:pg[0].ms})}catch(_){}renderH();
+ await dnsP;
+}
+
+/* История */
+const HK='ipchk_hist';
+const loadH=()=>{try{return JSON.parse(localStorage.getItem(HK))||[]}catch(_){return[]}};
+const saveH=e=>{const h=loadH();h.unshift(e);localStorage.setItem(HK,JSON.stringify(h.slice(0,10)))};
+function renderH(){const h=loadH();$('#hs').innerHTML=h.length?h.map(e=>`<div class="row"><span>${new Date(e.t).toLocaleString('ru-RU')}</span><span>${FLAG(e.cc)} ${ipT(e.ip)}</span><span class="mu">${esc(e.net)}${e.ms!=null?' · '+e.ms+' мс':''}</span>${bd(e.sc,e.sc>=70?'ok':e.sc>=40?'wn':'bad')}</div>`).join(''):'<span class="mu">Пока пусто.</span>'}
+$('#hc').onclick=()=>{try{localStorage.removeItem(HK)}catch(_){}renderH()};
+
+/* Промпты для AI */
+const fl=v=>v==null?'нет данных':v?'да':'нет';
+const rep=()=>{const G=S.G,m=v=>hide?mask(v):(v||'—');if(!G)return 'Данные проверки недоступны.';
+ return [`IP: ${m(S.tip)} (IPv4 ${m(S.ip4)}, IPv6 ${m(S.ip6)})`,`Страна: ${G.country} (${G.cc}), город: ${G.city||'—'}`,`ASN / провайдер: ${G.asn||'—'} / ${G.isp||'—'}`,`Тип сети: ${S.net||'—'}`,
+  `Часовой пояс IP: ${G.tz||'—'}; браузера: ${btz()}`,`VPN: ${fl(G.vpn)}, Proxy: ${fl(G.proxy)}, Tor: ${fl(G.tor)}, хостинг: ${fl(G.dc)}`,`Утечка WebRTC: ${S.leak?'да':'нет'}`,`Оценка доверия: ${S.sc}/100`].join('\n')};
+const KB=[
+['Разбор отчёта проверки IP','Ты эксперт по сетевой безопасности. Вот результаты проверки моего IP для работы с Claude, Gemini и Antigravity:\n\n{R}\n\nОбъясни простыми словами, какие пункты создают риск ограничений, и дай приоритетный список шагов по исправлению. Не предлагай способов обхода региональных ограничений сервисов.'],
+['Split Tunneling для AI-сервисов','Помоги настроить раздельное туннелирование в [VPN-клиент] на [ОС]. Эти домены должны идти через один и тот же выходной IP: claude.ai, claude.com, anthropic.com, api.anthropic.com, console.anthropic.com, gemini.google.com, aistudio.google.com, antigravity.google, accounts.google.com, generativelanguage.googleapis.com. Дай пошаговую инструкцию: правила по доменам, а не по приложениям, и как проверить результат.'],
+['Отключение IPv6 и утечки WebRTC','Объясни, как на [ОС] отключить IPv6 для сетевого адаптера и как в [браузер] ограничить WebRTC, чтобы он не раскрывал IP мимо VPN. Дай пошаговые пути в настройках или команды и способ проверить, что утечки нет.'],
+['Часовой пояс и язык под страну IP','Мой системный часовой пояс не совпадает с часовым поясом выходного IP. Напиши скрипт для [Windows PowerShell 7 / macOS / Linux], который выставляет системный часовой пояс по выходному IP и умеет откатываться. Подскажи, какой язык интерфейса браузера выбрать.'],
+['Страна Google-аккаунта для Gemini и Antigravity','Gemini и Antigravity проверяют страну Google-аккаунта и платёжного профиля. Составь чек-лист, как законно проверить и при необходимости изменить страну аккаунта: страница «Условия использования» (Country version), профиль Google Payments, официальная процедура смены страны. Укажи ограничения после смены.'],
+['Обращение в поддержку по блокировке','Помоги составить краткое вежливое обращение в поддержку [Anthropic / Google] на английском. Ситуация: [что произошло]. Я нахожусь в [страна], аккаунт: [тип]. Не добавляй неправдивых утверждений. Подскажи, какие данные приложить.']];
+$('#kb').innerHTML=KB.map((k,i)=>`<button data-i="${i}"><b>${esc(k[0])}</b></button>`).join('');
+let cur='';
+$('#kb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=KB[b.dataset.i];cur=k[1].replace('{R}',()=>rep());
+ $('#db').innerHTML=`<h2 style="font-size:18px">${esc(k[0])}</h2><pre>${esc(cur)}</pre>`;$('#cp').textContent='Копировать';$('#dg').showModal()};
+$('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(cur);$('#cp').textContent='Скопировано ✓'}catch(_){const r=document.createRange();r.selectNodeContents($('#db pre'));getSelection().removeAllRanges();getSelection().addRange(r);$('#cp').textContent='Выделено — нажмите Ctrl+C'}};
+$('#dc').onclick=()=>$('#dg').close();$('#dg').onclick=e=>{if(e.target.id==='dg')e.target.close()};
+$('#rf').addEventListener('click',run);renderH();syncCd();
+</script>
+</body>
+</html>
