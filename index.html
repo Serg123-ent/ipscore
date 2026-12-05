@@ -22,6 +22,7 @@ button.on{border-color:var(--ac);color:var(--ac)}
 .c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:16px;min-width:0}
 .c.full{grid-column:1/-1}
 .ip{font:600 17px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-all}
+#dns .ip{font-size:14px;white-space:nowrap;flex-shrink:0}
 .mu{color:var(--mu);font-size:13px}
 .ban{background:var(--wnb);color:var(--wn);border:1px solid var(--wn);border-radius:10px;padding:10px 14px;margin-bottom:14px}
 .b{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap}
@@ -85,7 +86,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog li,dialog p{margin:0 0 8px}dia
  <div id="hs"></div>
 </div>
 
-<div class="c full"><h2>Промпты для AI</h2><p class="mu" style="margin:0 0 10px">Скопируйте промпт и вставьте в Claude, Gemini или агента Antigravity. В первом промпте результаты проверки подставляются автоматически.</p><div class="kb" id="kb"></div></div>
+<div class="c full"><h2>Промпты для AI</h2><p class="mu" style="margin:0 0 10px">Скопируйте промпт и вставьте в Claude, Gemini или агента Antigravity. Результаты проверки и ваша ОС подставляются автоматически.</p><div class="kb" id="kb"></div></div>
 </div>
 <dialog id="dg"><div id="db"></div><div class="bar" style="margin-top:12px"><button id="cp" class="p">Копировать</button><button id="dc">Закрыть</button></div></dialog>
 
@@ -101,6 +102,15 @@ const mask=v=>!v?'—':v.includes(':')?'****:****:****:****':'***.***.***.***';
 const ipT=v=>`<span class="ip" data-v="${esc(v)}">${hide?mask(v):esc(v||'—')}</span>`;
 const remask=()=>document.querySelectorAll('.ip[data-v]').forEach(e=>e.textContent=hide?mask(e.dataset.v):(e.dataset.v||'—'));
 
+/* Определение ОС и браузера */
+function getEnv(){
+ const ua=navigator.userAgent||'',pl=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'';
+ const s=pl+' '+ua;
+ const os=/Windows|Win32|Win64/i.test(s)?'Windows':/Android/i.test(s)?'Android':/iPhone|iPad|iPod/i.test(s)?'iOS':/Mac/i.test(s)?'macOS':/Linux|X11/i.test(s)?'Linux':'?';
+ const br=/Edg\//.test(ua)?'Edge':/OPR\//.test(ua)?'Opera':/Firefox\//.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'?';
+ return{os,br,tzOs:os==='Windows'?'Windows PowerShell 7':os==='?'?'[Windows PowerShell 7 / macOS / Linux]':os};
+}
+
 /* Тема */
 const mq=matchMedia('(prefers-color-scheme:dark)');
 function theme(){const v=localStorage.getItem('th')||'system';$('#th').value=v;document.documentElement.dataset.t=v==='system'?(mq.matches?'dark':'light'):v}
@@ -112,10 +122,21 @@ const UNS=new Set(['CN','HK','MO','RU','BY','IR','KP','CU','SY','AF']);
 const UNG=new Set(['CN','RU','BY','IR','KP','CU','SY','AF']);
 const UNA=new Set(['CN','HK','RU','BY','IR','KP','CU','SY','AF']);
 const HOST=/hosting|cloud|data ?cent|server|vps|amazon|aws|google|microsoft|azure|digitalocean|ovh|hetzner|vultr|linode|akamai|oracle|contabo|choopa|m247|leaseweb|colo|quadranet|datacamp|vpn|proxy/i;
+const PUB_DNS=/cloudflare|google|quad9|opendns|cisco|nextdns|adguard|controld|mullvad/i;
 const FLAG=cc=>cc&&cc.length===2?String.fromCodePoint(...[...cc.toUpperCase()].map(c=>127397+c.charCodeAt(0))):'';
 const isPriv=ip=>/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|127\.|f[cd]|fe80)/i.test(ip);
 const offs=tz=>{try{const d=new Date();return Math.round((new Date(d.toLocaleString('en-US',{timeZone:tz}))-new Date(d.toLocaleString('en-US',{timeZone:'UTC'})))/6e4)}catch(_){return null}};
 const btz=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
+function dnsSame(x,G){
+ if(!G)return true;
+ const rc=String(x.country_name||x.country||'').trim().toLowerCase(),gc=(G.country||'').trim().toLowerCase(),gcc=(G.cc||'').toUpperCase();
+ if(!rc)return true;
+ const AL={usa:'US','united states':'US',uk:'GB','united kingdom':'GB'};
+ const rcc=AL[rc]||(rc.length===2?rc.toUpperCase():'');
+ if(gcc&&rcc&&rcc===gcc)return true;
+ if(gc&&(rc===gc||rc.includes(gc)||gc.includes(rc)))return true;
+ return false;
+}
 
 let GD={};const GK='ipchk_geo4';
 async function J2(u,n,d){let r;
@@ -209,8 +230,7 @@ async function dnsT(){const id=(await X('https://bash.ws/id?_='+Date.now()+'_'+M
 
 async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16)}
 async function fingerprint(G){
- const ua=navigator.userAgent,os=/Windows/.test(ua)?'Windows':/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':/Mac/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'?';
- const br=/Edg\//.test(ua)?'Edge':/OPR\//.test(ua)?'Opera':/Firefox\//.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'?';
+ const {os,br}=getEnv();
  let gl='Недоступно';try{const c=document.createElement('canvas').getContext('webgl'),x=c.getExtension('WEBGL_debug_renderer_info');gl=x?c.getParameter(x.UNMASKED_RENDERER_WEBGL):c.getParameter(c.RENDERER)}catch(_){}
  let ch='Недоступно';try{const c=document.createElement('canvas');c.width=220;c.height=40;const t=c.getContext('2d');t.font='16px Arial';t.fillStyle='#f60';t.fillRect(5,5,80,25);t.fillStyle='#069';t.fillText('Claude IP check ☃ 123',8,24);ch=await hash(c.toDataURL())}catch(_){}
  const cn=navigator.connection,tz=btz(),mis=tzMis(G),tzs=G?[...new Set([G.tzA,G.tzB].filter(Boolean))]:[],tzLbl=tzs.length?tzs.join(' / '):(G?.tz||'');
@@ -272,8 +292,11 @@ async function runMain(rid){
  $('#dns').innerHTML='<span class="mu">Проверяем DNS-резолверы…</span>';
  const dnsP=(async()=>{
   try{const d=await dnsT();if(rid!==runId)return;if(!d.length)throw 0;
-   const cc=(G?.country||'').toLowerCase(),odd=d.filter(x=>cc&&!String(x.country_name||x.country||'').toLowerCase().includes(cc)&&String(x.country||'').toUpperCase()!==G?.cc);
-   $('#dns').innerHTML=`<div class="row"><span>Статус</span>${odd.length?bd('Возможна утечка','wn'):bd('Безопасно','ok')}</div>`+d.slice(0,6).map(x=>`<div class="row"><span>${ipT(x.ip)}</span><span class="mu">${esc(x.country_name||x.country||'')} ${esc(x.asn||'')}</span></div>`).join('')+(odd.length?'<p class="mu">Резолверы находятся не в стране вашего IP — запросы могут уходить через провайдера.</p>':'')}
+   const odd=d.filter(x=>!dnsSame(x,G));
+   const pubOnly=odd.length>0&&odd.every(x=>PUB_DNS.test(String(x.asn||'')));
+   const st=odd.length?(pubOnly?bd('Другая страна (публичный DNS)','wn'):bd('Возможна утечка','bad')):bd('Безопасно','ok');
+   const note=odd.length?(pubOnly?'<p class="mu">Резолверы в другой стране, но принадлежат публичным DNS (Cloudflare/Google и др.) — обычно это DoH в браузере или anycast-маршрутизация, а не утечка к провайдеру.</p>':'<p class="mu">Резолверы находятся не в стране вашего IP — запросы могут уходить через провайдера.</p>'):'';
+   $('#dns').innerHTML=`<div class="row"><span>Статус</span>${st}</div>`+d.slice(0,6).map(x=>`<div class="row"><span>${ipT(x.ip)}</span><span class="mu" style="text-align:right">${esc(x.country_name||x.country||'')} ${esc(x.asn||'')}</span></div>`).join('')+note}
   catch(_){if(rid===runId)$('#dns').innerHTML=bd('Не удалось проверить (сервис недоступен)','n')}
  })();
  const [mis,rt]=await Promise.all([fingerprint(G).catch(()=>tzMis(G)),rP]);
@@ -314,9 +337,14 @@ $('#hc').onclick=()=>{try{localStorage.removeItem(HK)}catch(_){}renderH()};
 
 /* Промпты для AI */
 const fl=v=>v==null?'нет данных':v?'да':'нет';
-const rep=()=>{const G=S.G,m=v=>hide?mask(v):(v||'—');if(!G)return 'Данные проверки недоступны.';
+const rep=()=>{const G=S.G,m=v=>hide?mask(v):(v||'—'),env=getEnv();if(!G)return 'Данные проверки недоступны.';
  return [`IP: ${m(S.tip)} (IPv4 ${m(S.ip4)}, IPv6 ${m(S.ip6)})`,`Страна: ${G.country} (${G.cc}), город: ${G.city||'—'}`,`ASN / провайдер: ${G.asn||'—'} / ${G.isp||'—'}`,`Тип сети: ${S.net||'—'}`,
-  `Часовой пояс IP: ${G.tz||'—'}; браузера: ${btz()}`,`VPN: ${fl(G.vpn)}, Proxy: ${fl(G.proxy)}, Tor: ${fl(G.tor)}, хостинг: ${fl(G.dc)}`,`Утечка WebRTC: ${S.leak?'да':'нет'}`,`Оценка доверия: ${S.sc}/100`].join('\n')};
+  `Часовой пояс IP: ${G.tz||'—'}; браузера: ${btz()}`,`ОС / браузер: ${env.os} / ${env.br}`,`VPN: ${fl(G.vpn)}, Proxy: ${fl(G.proxy)}, Tor: ${fl(G.tor)}, хостинг: ${fl(G.dc)}`,`Утечка WebRTC: ${S.leak?'да':'нет'}`,`Оценка доверия: ${S.sc}/100`].join('\n')};
+const fillPrompt=t=>{const env=getEnv();
+ return t.replace('{R}',()=>rep())
+  .replace(/\[ОС\]/g,env.os!=='?'?env.os:'[ОС]')
+  .replace(/\[браузер\]/g,env.br!=='?'?env.br:'[браузер]')
+  .replace(/\[Windows PowerShell 7 \/ macOS \/ Linux\]/g,env.tzOs)};
 const KB=[
 ['Разбор отчёта проверки IP','Ты эксперт по сетевой безопасности. Вот результаты проверки моего IP для работы с Claude, Gemini и Antigravity:\n\n{R}\n\nОбъясни простыми словами, какие пункты создают риск ограничений, и дай приоритетный список шагов по исправлению. Не предлагай способов обхода региональных ограничений сервисов.'],
 ['Split Tunneling для AI-сервисов','Помоги настроить раздельное туннелирование в [VPN-клиент] на [ОС]. Эти домены должны идти через один и тот же выходной IP: claude.ai, claude.com, anthropic.com, api.anthropic.com, console.anthropic.com, gemini.google.com, aistudio.google.com, antigravity.google, accounts.google.com, generativelanguage.googleapis.com. Дай пошаговую инструкцию: правила по доменам, а не по приложениям, и как проверить результат.'],
@@ -326,7 +354,7 @@ const KB=[
 ['Обращение в поддержку по блокировке','Помоги составить краткое вежливое обращение в поддержку [Anthropic / Google] на английском. Ситуация: [что произошло]. Я нахожусь в [страна], аккаунт: [тип]. Не добавляй неправдивых утверждений. Подскажи, какие данные приложить.']];
 $('#kb').innerHTML=KB.map((k,i)=>`<button data-i="${i}"><b>${esc(k[0])}</b></button>`).join('');
 let cur='';
-$('#kb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=KB[b.dataset.i];cur=k[1].replace('{R}',()=>rep());
+$('#kb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=KB[b.dataset.i];cur=fillPrompt(k[1]);
  $('#db').innerHTML=`<h2 style="font-size:18px">${esc(k[0])}</h2><pre>${esc(cur)}</pre>`;$('#cp').textContent='Копировать';$('#dg').showModal()};
 $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(cur);$('#cp').textContent='Скопировано ✓'}catch(_){const r=document.createRange();r.selectNodeContents($('#db pre'));getSelection().removeAllRanges();getSelection().addRange(r);$('#cp').textContent='Выделено — нажмите Ctrl+C'}};
 $('#dc').onclick=()=>$('#dg').close();$('#dg').onclick=e=>{if(e.target.id==='dg')e.target.close()};
